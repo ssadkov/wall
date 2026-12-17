@@ -25,6 +25,7 @@ val LocaleType.icon: Int
             LocaleType.pt_br -> R.drawable.icon_32_flag_brazil
             LocaleType.fa -> R.drawable.icon_32_flag_iran
             LocaleType.fr -> R.drawable.icon_32_flag_france
+            LocaleType.kk -> R.drawable.icon_32_flag_kazakhstan
             LocaleType.ko -> R.drawable.icon_32_flag_korea
             LocaleType.ru -> R.drawable.icon_32_flag_russia
             LocaleType.tr -> R.drawable.icon_32_flag_turkey

@@ -29,7 +29,7 @@ android {
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        resourceConfigurations += listOf("de", "es", "en", "fa", "fr", "ko", "pt", "pt-rBR", "ru", "tr", "zh")
+        resourceConfigurations += listOf("de", "es", "en", "fa", "fr", "kk", "ko", "pt", "pt-rBR", "ru", "tr", "zh")
 
         vectorDrawables.useSupportLibrary = true
 

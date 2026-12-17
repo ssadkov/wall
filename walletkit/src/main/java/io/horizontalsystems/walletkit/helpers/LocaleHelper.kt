@@ -109,6 +109,7 @@ enum class LocaleType(val tag: String) {
     pt_br("pt-BR"),
     fa("fa"),
     fr("fr"),
+    kk("kk"),
     ko("ko"),
     ru("ru"),
     tr("tr"),
