@@ -2345,4 +2345,15 @@
     <string name="Send_PhishingAddress_ChangeAddress">Change Address</string>
     <string name="SettingsSecurity_PhishingCheck_Description">Checks addresses before sending on EVM, Tron, NEAR, Stellar, XRP, and Solana.</string>
     <string name="Send_Address_Error_ZcashSaplingDepositsClosed">Sapling addresses no longer accept new funds. Ask the recipient for a Unified Address.</string>
+
+    <string name="Ai_Tab_Title">AI</string>
+    <string name="Ai_Screen_Title">Private AI</string>
+    <string name="Ai_Subtitle">Plain-language transaction &amp; address assistant</string>
+    <string name="Ai_AddressCheck_Title">Check Address</string>
+    <string name="Ai_AddressCheck_Hint">Paste Zcash, EVM, Solana, NEAR or BTC address</string>
+    <string name="Ai_AddressCheck_Button">Analyze</string>
+    <string name="Ai_AddressCheck_Clear">Clear</string>
+    <string name="Ai_Credits_Title">Private AI Access</string>
+    <string name="Ai_Credits_Description">Local address detection works offline with zero data leaks. Cloud/TEE AI transaction explanation &amp; on-chain risk screening can be funded privately via Shielded ZEC.</string>
+    <string name="Balance_AskAi">AI</string>
 </resources>

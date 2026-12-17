@@ -144,6 +144,13 @@ class BalanceViewModel(
             }
         }
 
+        viewModelScope.launch {
+            App.kztRateManager.rateFlow.collect {
+                totalUiState = createTotalUiState(totalService.stateFlow.value)
+                emitState()
+            }
+        }
+
         totalService.start()
         service.start()
     }
@@ -176,7 +183,9 @@ class BalanceViewModel(
     private fun getSecondaryAmount(
         totalState: TotalService.State,
         fullFormat: Boolean
-    ) = totalState.coinValue?.let {
+    ) = totalState.currencyValue?.takeIf { it.currency.code == "USD" }?.let {
+        "≈ " + App.kztRateManager.formatKzt(it.value)
+    } ?: totalState.coinValue?.let {
         if (fullFormat) {
             "≈" + App.numberFormatter.formatCoinFull(it.value, it.coin.code, it.decimal)
         } else {
@@ -276,6 +285,7 @@ class BalanceViewModel(
             isRefreshing = true
             emitState()
 
+            App.kztRateManager.refresh(force = true)
             service.refresh()
             // A fake 2 seconds 'refresh'
             delay(2300)

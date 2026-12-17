@@ -49,6 +49,7 @@ import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.stats.statTab
+import io.horizontalsystems.walletkit.modules.ai.AiAssistantScreen
 import io.horizontalsystems.walletkit.modules.balance.ui.BalanceScreen
 import io.horizontalsystems.walletkit.modules.main.MainModule.MainNavigation
 import io.horizontalsystems.walletkit.modules.market.MarketScreen
@@ -63,6 +64,7 @@ import io.horizontalsystems.walletkit.modules.sendtokenselect.SendTokenSelectPag
 import io.horizontalsystems.walletkit.modules.settings.donate.WhyDonatePage
 import io.horizontalsystems.walletkit.modules.settings.main.SettingsScreen
 import io.horizontalsystems.walletkit.modules.tor.TorStatusView
+import io.horizontalsystems.walletkit.modules.transactions.TransactionsScreen
 import io.horizontalsystems.walletkit.modules.transactions.TransactionsViewModel
 import io.horizontalsystems.walletkit.modules.walletconnect.WCAccountTypeNotSupportedSheet
 import io.horizontalsystems.walletkit.modules.walletconnect.WCErrorNoAccountSheet
@@ -207,6 +209,8 @@ private fun MainScreen(
                     when (navItem) {
                         MainNavigation.Market -> MarketScreen(navigation)
                         MainNavigation.Balance -> BalanceScreen(navigation)
+                        MainNavigation.Transactions -> TransactionsScreen(navigation, transactionsViewModel)
+                        MainNavigation.Ai -> AiAssistantScreen(navigation)
                         MainNavigation.Swap -> SwapScreen(
                             navigation = navigation,
                             parentScreenContentKey = parentScreenContentKey,

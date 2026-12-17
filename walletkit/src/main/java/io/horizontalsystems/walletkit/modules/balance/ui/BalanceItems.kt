@@ -1,6 +1,8 @@
 package io.horizontalsystems.walletkit.modules.balance.ui
 
 import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -26,6 +28,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +57,7 @@ import io.horizontalsystems.designkit.components.HSIconButton
 import io.horizontalsystems.designkit.components.HSLoader
 import io.horizontalsystems.designkit.theme.ComposeAppTheme
 import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.managers.FaqManager
 import io.horizontalsystems.walletkit.core.shorten
 import io.horizontalsystems.walletkit.core.stats.StatEvent
@@ -69,6 +73,7 @@ import io.horizontalsystems.walletkit.modules.balance.BalanceViewModel
 import io.horizontalsystems.walletkit.modules.balance.TotalUIState
 import io.horizontalsystems.walletkit.modules.balance.token.TokenBalancePage
 import io.horizontalsystems.walletkit.modules.coin.CoinPage
+import io.horizontalsystems.walletkit.modules.main.MainModule
 import io.horizontalsystems.walletkit.modules.managewallets.ManageWalletsPage
 import io.horizontalsystems.walletkit.modules.multiswap.SwapPage
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
@@ -171,6 +176,8 @@ fun BalanceItems(
 
     val context = LocalContext.current
     val view = LocalView.current
+    val mainViewModel = MainModule.viewModel(LocalActivity.current as ComponentActivity)
+    val kztRateState by App.kztRateManager.rateFlow.collectAsState()
     var revealedCardId by remember { mutableStateOf<Int?>(null) }
     val listState = rememberSaveable(
         accountViewItem.id,
@@ -255,14 +262,32 @@ fun BalanceItems(
                             loading = uiState.loading,
                         networkAvailable = uiState.networkAvailable,
                         )
+                        if (!uiState.balanceHidden) {
+                            Text(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                                text = App.kztRateManager.formatRateCaption() +
+                                    (kztRateState.updatedAt?.let { " • $it" } ?: ""),
+                                style = ComposeAppTheme.typography.caption,
+                                color = ComposeAppTheme.colors.grey,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         if (uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount) {
                             BalanceButtonsGroup {
                                 BalanceActionButton(
                                     variant = ButtonVariant.Primary,
-                                    icon = R.drawable.scan_24,
-                                    title = stringResource(R.string.Button_ScanQr),
-                                    modifier = Modifier.testTag(TestTags.BALANCE_SCAN),
-                                    onClick = onScanClick
+                                    icon = R.drawable.arrow_m_up_24,
+                                    title = stringResource(R.string.Balance_Send),
+                                    modifier = Modifier.testTag(TestTags.BALANCE_SEND),
+                                    onClick = {
+                                        navigation.slideFromRight(SendTokenSelectPage())
+
+                                        stat(
+                                            page = StatPage.Balance,
+                                            event = StatEvent.Open(StatPage.SendTokenList)
+                                        )
+                                    }
                                 )
                                 BalanceActionButton(
                                     variant = ButtonVariant.Secondary,
@@ -281,34 +306,19 @@ fun BalanceItems(
                                 )
                                 BalanceActionButton(
                                     variant = ButtonVariant.Secondary,
-                                    icon = R.drawable.arrow_m_up_24,
-                                    title = stringResource(R.string.Balance_Send),
-                                    modifier = Modifier.testTag(TestTags.BALANCE_SEND),
+                                    icon = R.drawable.scan_24,
+                                    title = stringResource(R.string.Button_ScanQr),
+                                    modifier = Modifier.testTag(TestTags.BALANCE_SCAN),
+                                    onClick = onScanClick
+                                )
+                                BalanceActionButton(
+                                    variant = ButtonVariant.Secondary,
+                                    icon = R.drawable.polistar_24,
+                                    title = stringResource(R.string.Balance_AskAi),
                                     onClick = {
-                                        navigation.slideFromRight(SendTokenSelectPage())
-
-                                        stat(
-                                            page = StatPage.Balance,
-                                            event = StatEvent.Open(StatPage.SendTokenList)
-                                        )
+                                        mainViewModel.onSelect(MainModule.MainNavigation.Ai)
                                     }
                                 )
-                                if (viewModel.isSwapEnabled) {
-                                    BalanceActionButton(
-                                        variant = ButtonVariant.Secondary,
-                                        icon = R.drawable.swap_e_24,
-                                        title = stringResource(R.string.Swap),
-                                        modifier = Modifier.testTag(TestTags.BALANCE_SWAP),
-                                        onClick = {
-                                            navigation.slideFromRight(SwapPage())
-
-                                            stat(
-                                                page = StatPage.Balance,
-                                                event = StatEvent.Open(StatPage.Swap)
-                                            )
-                                        }
-                                    )
-                                }
                             }
                         }
                     }

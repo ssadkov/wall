@@ -14,10 +14,10 @@ object CreateAccountModule {
 
     // Wallets a newly created account starts with, in both the mnemonic and the passkey flow.
     val defaultTokenQueries = listOf(
-        TokenQuery(BlockchainType.Bitcoin, TokenType.Derived(TokenType.Derivation.Bip84)),
-        TokenQuery(BlockchainType.Ethereum, TokenType.Native),
         TokenQuery(BlockchainType.Zcash, TokenType.Native),
-        TokenQuery(BlockchainType.Monero, TokenType.Native),
+        TokenQuery(BlockchainType.Solana, TokenType.Native),
+        TokenQuery(BlockchainType.Ethereum, TokenType.Native),
+        TokenQuery(BlockchainType.Bitcoin, TokenType.Derived(TokenType.Derivation.Bip84)),
     )
 
     class Factory : ViewModelProvider.Factory {

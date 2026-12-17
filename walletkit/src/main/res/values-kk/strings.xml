@@ -211,4 +211,16 @@
     <string name="PasskeyTerms_LimitedAccess">Шектеулі кросс-платформалық қолжетімділік</string>
     <string name="PasskeyTerms_Responsibility">Жауапкершілік</string>
     <string name="Passkey_ProviderAttention_Title">Passkey провайдерін тексеріңіз</string>
+
+    <string name="Activity_Title">Белсенділік</string>
+    <string name="Ai_Tab_Title">AI</string>
+    <string name="Ai_Screen_Title">Құпия AI</string>
+    <string name="Ai_Subtitle">Мекенжайлар мен транзакциялар бойынша құпия көмекші</string>
+    <string name="Ai_AddressCheck_Title">Мекенжайды тексеру</string>
+    <string name="Ai_AddressCheck_Hint">Zcash, EVM, Solana, NEAR немесе BTC мекенжайын қойыңыз</string>
+    <string name="Ai_AddressCheck_Button">Тексеру</string>
+    <string name="Ai_AddressCheck_Clear">Тазарту</string>
+    <string name="Ai_Credits_Title">Private AI қолжетімділігі</string>
+    <string name="Ai_Credits_Description">Желіні анықтау офлайн режимінде деректерді жібермей жұмыс істейді. Транзакцияларды TEE AI арқылы түсіндіру мен ончейн тексеру Shielded ZEC арқылы құпия төленеді.</string>
+    <string name="Balance_AskAi">AI</string>
 </resources>

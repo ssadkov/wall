@@ -2000,4 +2000,15 @@
     <string name="Send_PhishingAddress_ChangeAddress">Изменить адрес</string>
     <string name="SettingsSecurity_PhishingCheck_Description">Проверяет адреса перед отправкой в сетях EVM, Tron, NEAR, Stellar, XRP и Solana.</string>
     <string name="Send_Address_Error_ZcashSaplingDepositsClosed">Адреса Sapling больше не принимают новые средства. Попросите у получателя единый адрес (Unified Address).</string>
+
+    <string name="Ai_Tab_Title">AI</string>
+    <string name="Ai_Screen_Title">Приватный AI</string>
+    <string name="Ai_Subtitle">Понятный приватный помощник по адресам и транзакциям</string>
+    <string name="Ai_AddressCheck_Title">Проверить адрес</string>
+    <string name="Ai_AddressCheck_Hint">Вставьте адрес Zcash, EVM, Solana, NEAR или BTC</string>
+    <string name="Ai_AddressCheck_Button">Проверить</string>
+    <string name="Ai_AddressCheck_Clear">Очистить</string>
+    <string name="Ai_Credits_Title">Доступ к Private AI</string>
+    <string name="Ai_Credits_Description">Локальное определение сети работает офлайн без утечек. Объяснение транзакций через приватный TEE AI и ончейн-проверка рисков оплачиваются приватно из Shielded ZEC.</string>
+    <string name="Balance_AskAi">AI</string>
 </resources>

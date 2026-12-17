@@ -35,6 +35,7 @@ import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
 import io.horizontalsystems.walletkit.core.managers.EvmLabelManager
 import io.horizontalsystems.walletkit.core.managers.EvmSyncSourceManager
 import io.horizontalsystems.walletkit.core.managers.KeyStoreCleaner
+import io.horizontalsystems.walletkit.core.managers.KztRateManager
 import io.horizontalsystems.walletkit.core.managers.LanguageManager
 import io.horizontalsystems.walletkit.core.managers.LocalStorageManager
 import io.horizontalsystems.walletkit.core.managers.MarketFavoritesManager
@@ -142,6 +143,7 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
         lateinit var torKitManager: ITorManager
         lateinit var restoreSettingsStorage: IRestoreSettingsStorage
         lateinit var currencyManager: CurrencyManager
+        lateinit var kztRateManager: KztRateManager
         lateinit var languageManager: LanguageManager
 
         lateinit var blockchainSettingsStorage: BlockchainSettingsStorage
@@ -250,6 +252,8 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
 
         instance = this
         preferences = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+        kztRateManager = KztRateManager(preferences)
+        kztRateManager.refresh()
 
         LocalStorageManager(preferences).apply {
             localStorage = this

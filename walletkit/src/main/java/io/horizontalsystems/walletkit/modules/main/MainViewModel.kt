@@ -79,14 +79,9 @@ class MainViewModel(
 
     private val items: List<MainNavigation>
         get() = buildList {
-            if (marketsTabEnabled) {
-                add(MainNavigation.Market)
-            }
             add(MainNavigation.Balance)
-            if (swapTabEnabled) {
-                add(MainNavigation.Swap)
-            }
-//            add(MainNavigation.Transactions)
+            add(MainNavigation.Transactions)
+            add(MainNavigation.Ai)
             add(MainNavigation.Settings)
         }
     private val selectedTabItem: MainNavigation
@@ -316,13 +311,21 @@ class MainViewModel(
             )
         }
 
-//        MainNavigation.Transactions -> {
-//            MainModule.NavigationViewItem(
-//                mainNavItem = item,
-//                selected = selected,
-//                enabled = transactionsEnabled,
-//            )
-//        }
+        MainNavigation.Transactions -> {
+            MainModule.NavigationViewItem(
+                mainNavItem = item,
+                selected = selected,
+                enabled = transactionsEnabled,
+            )
+        }
+
+        MainNavigation.Ai -> {
+            MainModule.NavigationViewItem(
+                mainNavItem = item,
+                selected = selected,
+                enabled = true,
+            )
+        }
 
         MainNavigation.Settings -> {
             MainModule.NavigationViewItem(
