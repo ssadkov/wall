@@ -28,6 +28,7 @@ data class NearIntentSendUiState(
     val zcashSyncLabel: String,
     val isZcashSynced: Boolean,
     val availableShieldedZec: BigDecimal,
+    val pendingShieldedZec: BigDecimal,
     val unshieldedZec: BigDecimal,
     val shieldedReceiveAddress: String?,
     val transparentRefundAddress: String?,
@@ -60,6 +61,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
     private var zcashSyncLabel = "Not initialized"
     private var isZcashSynced = false
     private var availableShieldedZec = BigDecimal.ZERO
+    private var pendingShieldedZec = BigDecimal.ZERO
     private var unshieldedZec = BigDecimal.ZERO
     private var shieldedReceiveAddress: String? = null
     private var transparentRefundAddress: String? = null
@@ -90,6 +92,14 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
                 loadZcashWalletAndAdapters()
             }
         }
+        recentOrders.firstOrNull()?.let { latest ->
+            val terminal = setOf("SUCCESS", "REFUNDED", "FAILED")
+            if (latest.lastStatus !in terminal) {
+                activeOrder = latest
+                statusMessage = statusDescription(latest.lastStatus, latest.chainName, latest.expectedOut, latest.tokenSymbol)
+                startPolling(latest)
+            }
+        }
     }
 
     private fun loadZcashWalletAndAdapters() {
@@ -108,6 +118,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
             zcashSyncLabel = "No Zcash wallet enabled"
             isZcashSynced = false
             availableShieldedZec = BigDecimal.ZERO
+            pendingShieldedZec = BigDecimal.ZERO
             unshieldedZec = BigDecimal.ZERO
             shieldedReceiveAddress = null
             transparentRefundAddress = null
@@ -168,6 +179,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
         } else {
             val data = bAdapter.balanceData
             availableShieldedZec = data?.available ?: BigDecimal.ZERO
+            pendingShieldedZec = data?.pending ?: BigDecimal.ZERO
             unshieldedZec = data?.unshielded ?: BigDecimal.ZERO
 
             when (val state = bAdapter.balanceState) {
@@ -215,11 +227,24 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
         emitState()
     }
 
+    fun syncNow() {
+        syncFromAdapters()
+    }
+
     fun refreshZcash() {
         val wallet = zcashWallet ?: return
         App.adapterManager.refreshByWallet(wallet)
         App.kztRateManager.refresh(force = true)
         syncFromAdapters()
+    }
+
+    fun clearActiveOrder() {
+        pollingJob?.cancel()
+        activeOrder = null
+        statusMessage = null
+        errorMessage = null
+        quote = null
+        emitState()
     }
 
     fun onSelectRoute(route: NearIntentRoute) {
@@ -429,7 +454,9 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
                 )
                 activeOrder = updatedOrder
                 recentOrders = NearIntentOrderStore.upsert(App.preferences, updatedOrder)
-                statusMessage = "ZEC sent! Waiting for NEAR Intents settlement…"
+                // Clear quote immediately so the Send button disappears and cannot be double-tapped.
+                quote = null
+                statusMessage = statusDescription("PENDING_DEPOSIT", selectedRoute.chainName, updatedOrder.expectedOut, selectedRoute.tokenSymbol)
                 emitState()
 
                 startPolling(updatedOrder)
@@ -450,12 +477,17 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
         viewModelScope.launch {
             try {
                 val status = client.fetchStatus(order.depositAddress, order.depositMemo)
+                val resolvedExplorer = status.destinationExplorerUrl
+                    ?: NearIntentsCatalog.buildExplorerUrl(order.chainName, status.destinationTxHash)
+                    ?: order.destinationExplorerUrl
                 val updated = order.copy(
                     lastStatus = status.status,
-                    destinationExplorerUrl = status.destinationExplorerUrl ?: order.destinationExplorerUrl,
+                    expectedOut = status.amountOutFormatted ?: order.expectedOut,
+                    destinationExplorerUrl = resolvedExplorer,
                 )
                 if (activeOrder?.depositAddress == updated.depositAddress) {
                     activeOrder = updated
+                    statusMessage = statusDescription(updated.lastStatus, updated.chainName, updated.expectedOut, updated.tokenSymbol)
                 }
                 recentOrders = NearIntentOrderStore.upsert(App.preferences, updated)
                 emitState()
@@ -474,23 +506,21 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
             var current = order
             val terminal = setOf("SUCCESS", "REFUNDED", "FAILED")
             while (isActive && current.lastStatus !in terminal) {
-                delay(5_000)
                 try {
                     val status = client.fetchStatus(current.depositAddress, current.depositMemo)
+                    val resolvedExplorer = status.destinationExplorerUrl
+                        ?: NearIntentsCatalog.buildExplorerUrl(current.chainName, status.destinationTxHash)
+                        ?: current.destinationExplorerUrl
                     current = current.copy(
                         lastStatus = status.status,
-                        destinationExplorerUrl = status.destinationExplorerUrl ?: current.destinationExplorerUrl,
+                        expectedOut = status.amountOutFormatted ?: current.expectedOut,
+                        destinationExplorerUrl = resolvedExplorer,
                     )
                     activeOrder = current
                     recentOrders = NearIntentOrderStore.upsert(App.preferences, current)
                     statusMessage = when (status.status) {
-                        "PENDING_DEPOSIT" -> "Waiting for ZEC deposit confirmation…"
-                        "KNOWN_DEPOSIT_TX" -> "ZEC deposit detected in mempool…"
-                        "PROCESSING" -> "NEAR Intents solvers executing payout to ${current.chainName}…"
-                        "SUCCESS" -> "Delivered ${status.amountOutFormatted ?: current.expectedOut} ${current.tokenSymbol} on ${current.chainName}!"
-                        "REFUNDED" -> "Refunded${status.refundReason?.let { ": $it" } ?: ""}"
-                        "FAILED" -> "Swap failed"
-                        else -> "Status: ${status.status}"
+                        "REFUNDED" -> "Возврат средств${status.refundReason?.let { ": $it" } ?: ""}"
+                        else -> statusDescription(status.status, current.chainName, current.expectedOut, current.tokenSymbol)
                     }
                     emitState()
                 } catch (e: CancellationException) {
@@ -498,8 +528,27 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
                 } catch (_: Throwable) {
                     // Keep polling on transient network blips
                 }
+                if (current.lastStatus in terminal) break
+                delay(5_000)
             }
         }
+    }
+
+    private fun statusDescription(
+        status: String,
+        chainName: String,
+        expectedOut: String,
+        tokenSymbol: String,
+    ): String = when (status) {
+        "PREPARING_ZEC_TX" -> "Готовим приватную ZEC-транзакцию…"
+        "PENDING_DEPOSIT" -> "ZEC отправлен! Ждём подтверждения в сети Zcash и обнаружения в NEAR Intents (~2–7 мин)…"
+        "KNOWN_DEPOSIT_TX" -> "Депозит ZEC обнаружен, ждём подтверждений…"
+        "INCOMPLETE_DEPOSIT" -> "Получен неполный депозит — проверьте детали"
+        "PROCESSING" -> "NEAR Intents отправляет $expectedOut $tokenSymbol в $chainName…"
+        "SUCCESS" -> "Доставлено! $expectedOut $tokenSymbol отправлено на $chainName"
+        "REFUNDED" -> "Средства возвращены на ZEC-адрес возврата"
+        "FAILED" -> "Ошибка обмена"
+        else -> "Статус: $status"
     }
 
     private suspend fun resolveRefundAddress(): String? {
@@ -526,6 +575,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
             zcashSyncLabel = zcashSyncLabel,
             isZcashSynced = isZcashSynced,
             availableShieldedZec = availableShieldedZec,
+            pendingShieldedZec = pendingShieldedZec,
             unshieldedZec = unshieldedZec,
             shieldedReceiveAddress = shieldedReceiveAddress,
             transparentRefundAddress = transparentRefundAddress,

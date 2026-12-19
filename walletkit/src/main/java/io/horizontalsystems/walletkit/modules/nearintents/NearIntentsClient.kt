@@ -74,6 +74,20 @@ data class NearIntentOrderRecord(
 )
 
 object NearIntentsCatalog {
+    fun buildExplorerUrl(chainName: String, txHash: String?): String? {
+        val hash = txHash?.takeIf { it.isNotBlank() } ?: return null
+        return when (chainName.lowercase()) {
+            "solana" -> "https://solscan.io/tx/$hash"
+            "base" -> "https://basescan.org/tx/$hash"
+            "optimism" -> "https://optimistic.etherscan.io/tx/$hash"
+            "polygon" -> "https://polygonscan.com/tx/$hash"
+            "bsc" -> "https://bscscan.com/tx/$hash"
+            "near" -> "https://nearblocks.io/txns/$hash"
+            "zcash" -> "https://blockchair.com/zcash/transaction/$hash"
+            else -> null
+        }
+    }
+
     val routes: List<NearIntentRoute> = listOf(
         NearIntentRoute(
             id = "sol_usdc",

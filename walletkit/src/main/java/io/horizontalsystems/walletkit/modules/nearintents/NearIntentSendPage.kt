@@ -35,6 +35,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.designkit.components.ButtonSize
 import io.horizontalsystems.designkit.components.ButtonVariant
@@ -82,6 +84,10 @@ private fun NearIntentSendScreen(
     val view = LocalView.current
     var amountPresetSeed by remember { mutableStateOf<String?>(null) }
     var amountPresetCounter by remember { mutableIntStateOf(0) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.syncNow()
+    }
 
     HSScaffold(
         title = stringResource(R.string.NearIntents_Title),
@@ -157,6 +163,15 @@ private fun NearIntentSendScreen(
                         style = ComposeAppTheme.typography.headline2,
                         color = ComposeAppTheme.colors.leah,
                     )
+
+                    if (uiState.pendingShieldedZec > BigDecimal.ZERO) {
+                        val pendingStr = uiState.pendingShieldedZec.setScale(6, RoundingMode.DOWN).stripTrailingZeros().toPlainString()
+                        Text(
+                            text = "Confirming (pending): $pendingStr ZEC",
+                            style = ComposeAppTheme.typography.caption,
+                            color = ComposeAppTheme.colors.jacob,
+                        )
+                    }
 
                     if (uiState.unshieldedZec > BigDecimal.ZERO) {
                         val unshieldedStr = uiState.unshieldedZec.stripTrailingZeros().toPlainString()
@@ -243,204 +258,201 @@ private fun NearIntentSendScreen(
                 }
             }
 
-            // 2. Destination Route Selector
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(ComposeAppTheme.colors.lawrence)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                headline2_leah(text = stringResource(R.string.NearIntents_DestinationTitle))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    uiState.routes.forEach { route ->
-                        val selected = route.id == uiState.selectedRoute.id
-                        Text(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(
-                                    if (selected) ComposeAppTheme.colors.jacob else ComposeAppTheme.colors.tyler
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = if (selected) ComposeAppTheme.colors.jacob else ComposeAppTheme.colors.blade,
-                                    shape = RoundedCornerShape(20.dp),
-                                )
-                                .clickable { viewModel.onSelectRoute(route) }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            text = route.label,
-                            style = ComposeAppTheme.typography.captionSB,
-                            color = if (selected) ComposeAppTheme.colors.dark else ComposeAppTheme.colors.leah,
-                        )
-                    }
-                }
-
-                // Recipient address
-                FormsInput(
-                    hint = uiState.selectedRoute.addressHint,
-                    pasteEnabled = true,
-                    qrScannerEnabled = true,
-                    singleLine = true,
-                ) { value ->
-                    viewModel.onRecipientChange(value)
-                }
-
-                if (uiState.recipientAddress.isNotEmpty()) {
-                    val addrColor = if (uiState.isRecipientValid) ComposeAppTheme.colors.remus else ComposeAppTheme.colors.lucian
-                    val addrMsg = buildString {
-                        append(
-                            if (uiState.isRecipientValid) {
-                                "Valid ${uiState.selectedRoute.chainName} address"
-                            } else {
-                                "Address does not match ${uiState.selectedRoute.chainName} format"
-                            }
-                        )
-                        if (uiState.matchedContactName != null) {
-                            append(" • Contact: ${uiState.matchedContactName}")
-                        }
-                    }
-                    Text(
-                        text = addrMsg,
-                        style = ComposeAppTheme.typography.caption,
-                        color = addrColor,
-                    )
-                }
-
-                // Amount in ZEC
-                key(amountPresetCounter) {
-                    FormsInput(
-                        initial = amountPresetSeed,
-                        hint = "Amount in ZEC (e.g. 0.01)",
-                        pasteEnabled = false,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    ) { value ->
-                        viewModel.onAmountChange(value)
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf("0.005", "0.01", "0.02").forEach { preset ->
-                        QuickChip(text = "$preset ZEC") {
-                            amountPresetSeed = preset
-                            amountPresetCounter++
-                            viewModel.setQuickAmount(BigDecimal(preset))
-                        }
-                    }
-                    QuickChip(text = "MAX") {
-                        val maxStr = viewModel.computeMaxAmountText()
-                        amountPresetSeed = maxStr
-                        amountPresetCounter++
-                        viewModel.onAmountChange(maxStr)
-                    }
-                }
-
-                uiState.amountUsd?.let { usd ->
-                    val usdStr = usd.setScale(2, RoundingMode.HALF_UP).toPlainString()
-                    val kztStr = App.kztRateManager.formatKzt(usd)
-                    Text(
-                        text = "≈ $$usdStr  /  $kztStr (${kztRateState.source})",
-                        style = ComposeAppTheme.typography.caption,
-                        color = ComposeAppTheme.colors.grey,
-                    )
-                }
-
-                HSButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    variant = ButtonVariant.Secondary,
-                    size = ButtonSize.Medium,
-                    title = if (uiState.isQuoting) "Getting quote…" else stringResource(R.string.NearIntents_GetQuote),
-                    enabled = !uiState.isQuoting && !uiState.isSending,
-                    onClick = { viewModel.requestDryQuote() },
+            // 2. Active Transfer Progress Card (replaces form while transfer is in focus to prevent double-send)
+            val active = uiState.activeOrder
+            if (uiState.isSending || active != null) {
+                ActiveTransferCard(
+                    isSending = uiState.isSending,
+                    order = active,
+                    statusMessage = uiState.statusMessage,
+                    errorMessage = uiState.errorMessage,
+                    onRefreshStatus = { active?.let { viewModel.refreshOrderStatus(it) } },
+                    onStartNew = { viewModel.clearActiveOrder() },
+                    onOpenUrl = { url -> LinkHelper.openLinkInAppBrowser(context, url) },
                 )
-            }
-
-            // 3. Error / Status Banner
-            uiState.errorMessage?.let { err ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ComposeAppTheme.colors.red20)
-                        .border(1.dp, ComposeAppTheme.colors.lucian, RoundedCornerShape(12.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = err,
-                        style = ComposeAppTheme.typography.caption,
-                        color = ComposeAppTheme.colors.lucian,
-                    )
-                }
-            }
-
-            uiState.statusMessage?.let { msg ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ComposeAppTheme.colors.green20)
-                        .border(1.dp, ComposeAppTheme.colors.remus, RoundedCornerShape(12.dp))
-                        .padding(12.dp),
-                ) {
-                    Text(
-                        text = msg,
-                        style = ComposeAppTheme.typography.caption,
-                        color = ComposeAppTheme.colors.leah,
-                    )
-                }
-            }
-
-            // 4. Quote Preview & Send Privately Action
-            uiState.quote?.let { q ->
-                val outUsd = q.amountOutUsd.toBigDecimalOrNull()
-                val outKzt = outUsd?.let { App.kztRateManager.formatKzt(it) }
+            } else {
+                // Destination Route Selector & Form
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(ComposeAppTheme.colors.lawrence)
-                        .border(1.dp, ComposeAppTheme.colors.remus, RoundedCornerShape(16.dp))
                         .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    headline2_leah(text = "NEAR Intents Quote")
-                    QuoteRow("You send (Shielded ZEC)", "${q.amountInZec.stripTrailingZeros().toPlainString()} ZEC (~\$${q.amountInUsd.take(6)})")
-                    QuoteRow(
-                        "Recipient gets",
-                        "~${q.amountOutFormatted} ${q.route.tokenSymbol}" +
-                            (outKzt?.let { " (≈ $it)" } ?: ""),
-                    )
-                    QuoteRow("Minimum guaranteed", "${q.minAmountOutFormatted} ${q.route.tokenSymbol}")
-                    QuoteRow("Destination", "${q.route.chainName} • ${uiState.recipientAddress.shorten()}")
-                    QuoteRow("Estimated time", "~${(q.timeEstimateSeconds / 60).coerceAtLeast(1)} min")
-                    uiState.transparentRefundAddress?.let {
-                        QuoteRow("ZEC refund address", it.shorten())
+                    headline2_leah(text = stringResource(R.string.NearIntents_DestinationTitle))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        uiState.routes.forEach { route ->
+                            val selected = route.id == uiState.selectedRoute.id
+                            Text(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(
+                                        if (selected) ComposeAppTheme.colors.jacob else ComposeAppTheme.colors.tyler
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (selected) ComposeAppTheme.colors.jacob else ComposeAppTheme.colors.blade,
+                                        shape = RoundedCornerShape(20.dp),
+                                    )
+                                    .clickable { viewModel.onSelectRoute(route) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                text = route.label,
+                                style = ComposeAppTheme.typography.captionSB,
+                                color = if (selected) ComposeAppTheme.colors.dark else ComposeAppTheme.colors.leah,
+                            )
+                        }
                     }
-                    Text(
-                        text = "Privacy note: payment leaves your Shielded ZEC pool. NEAR Intents solver delivers ${q.route.tokenSymbol} on ${q.route.chainName} without linking your own ${q.route.chainName} address.",
-                        style = ComposeAppTheme.typography.caption,
-                        color = ComposeAppTheme.colors.grey,
-                    )
+
+                    // Recipient address
+                    FormsInput(
+                        hint = uiState.selectedRoute.addressHint,
+                        pasteEnabled = true,
+                        qrScannerEnabled = true,
+                        singleLine = true,
+                    ) { value ->
+                        viewModel.onRecipientChange(value)
+                    }
+
+                    if (uiState.recipientAddress.isNotEmpty()) {
+                        val addrColor = if (uiState.isRecipientValid) ComposeAppTheme.colors.remus else ComposeAppTheme.colors.lucian
+                        val addrMsg = buildString {
+                            append(
+                                if (uiState.isRecipientValid) {
+                                    "Valid ${uiState.selectedRoute.chainName} address"
+                                } else {
+                                    "Address does not match ${uiState.selectedRoute.chainName} format"
+                                }
+                            )
+                            if (uiState.matchedContactName != null) {
+                                append(" • Contact: ${uiState.matchedContactName}")
+                            }
+                        }
+                        Text(
+                            text = addrMsg,
+                            style = ComposeAppTheme.typography.caption,
+                            color = addrColor,
+                        )
+                    }
+
+                    // Amount in ZEC
+                    key(amountPresetCounter) {
+                        FormsInput(
+                            initial = amountPresetSeed,
+                            hint = "Amount in ZEC (e.g. 0.01)",
+                            pasteEnabled = false,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        ) { value ->
+                            viewModel.onAmountChange(value)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf("0.005", "0.01", "0.02").forEach { preset ->
+                            QuickChip(text = "$preset ZEC") {
+                                amountPresetSeed = preset
+                                amountPresetCounter++
+                                viewModel.setQuickAmount(BigDecimal(preset))
+                            }
+                        }
+                        QuickChip(text = "MAX") {
+                            val maxStr = viewModel.computeMaxAmountText()
+                            amountPresetSeed = maxStr
+                            amountPresetCounter++
+                            viewModel.onAmountChange(maxStr)
+                        }
+                    }
+
+                    uiState.amountUsd?.let { usd ->
+                        val usdStr = usd.setScale(2, RoundingMode.HALF_UP).toPlainString()
+                        val kztStr = App.kztRateManager.formatKzt(usd)
+                        Text(
+                            text = "≈ $$usdStr  /  $kztStr (${kztRateState.source})",
+                            style = ComposeAppTheme.typography.caption,
+                            color = ComposeAppTheme.colors.grey,
+                        )
+                    }
 
                     HSButton(
                         modifier = Modifier.fillMaxWidth(),
-                        variant = ButtonVariant.Primary,
+                        variant = ButtonVariant.Secondary,
                         size = ButtonSize.Medium,
-                        title = if (uiState.isSending) "Sending Shielded ZEC…" else stringResource(R.string.NearIntents_SendPrivately),
-                        enabled = !uiState.isSending && !uiState.isQuoting && uiState.hasZcashWallet,
-                        onClick = { viewModel.sendPrivately() },
+                        title = if (uiState.isQuoting) "Getting quote…" else stringResource(R.string.NearIntents_GetQuote),
+                        enabled = !uiState.isQuoting && !uiState.isSending,
+                        onClick = { viewModel.requestDryQuote() },
                     )
+                }
+
+                // Error Banner
+                uiState.errorMessage?.let { err ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ComposeAppTheme.colors.red20)
+                            .border(1.dp, ComposeAppTheme.colors.lucian, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = err,
+                            style = ComposeAppTheme.typography.caption,
+                            color = ComposeAppTheme.colors.lucian,
+                        )
+                    }
+                }
+
+                // Quote Preview & Send Privately Action
+                uiState.quote?.let { q ->
+                    val outUsd = q.amountOutUsd.toBigDecimalOrNull()
+                    val outKzt = outUsd?.let { App.kztRateManager.formatKzt(it) }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(ComposeAppTheme.colors.lawrence)
+                            .border(1.dp, ComposeAppTheme.colors.remus, RoundedCornerShape(16.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        headline2_leah(text = "NEAR Intents Quote")
+                        QuoteRow("You send (Shielded ZEC)", "${q.amountInZec.stripTrailingZeros().toPlainString()} ZEC (~\$${q.amountInUsd.take(6)})")
+                        QuoteRow(
+                            "Recipient gets",
+                            "~${q.amountOutFormatted} ${q.route.tokenSymbol}" +
+                                (outKzt?.let { " (≈ $it)" } ?: ""),
+                        )
+                        QuoteRow("Minimum guaranteed", "${q.minAmountOutFormatted} ${q.route.tokenSymbol}")
+                        QuoteRow("Destination", "${q.route.chainName} • ${uiState.recipientAddress.shorten()}")
+                        QuoteRow("Estimated time", "~${(q.timeEstimateSeconds / 60).coerceAtLeast(1)} min")
+                        uiState.transparentRefundAddress?.let {
+                            QuoteRow("ZEC refund address", it.shorten())
+                        }
+                        Text(
+                            text = "Privacy note: payment leaves your Shielded ZEC pool. NEAR Intents solver delivers ${q.route.tokenSymbol} on ${q.route.chainName} without linking your own ${q.route.chainName} address.",
+                            style = ComposeAppTheme.typography.caption,
+                            color = ComposeAppTheme.colors.grey,
+                        )
+
+                        HSButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            variant = ButtonVariant.Primary,
+                            size = ButtonSize.Medium,
+                            title = stringResource(R.string.NearIntents_SendPrivately),
+                            enabled = !uiState.isSending && !uiState.isQuoting && uiState.hasZcashWallet,
+                            onClick = { viewModel.sendPrivately() },
+                        )
+                    }
                 }
             }
 
@@ -492,7 +504,12 @@ private fun NearIntentSendScreen(
                             )
                             order.zecTxHash?.let { hash ->
                                 Text(
-                                    text = "ZEC tx: ${hash.shorten()}",
+                                    modifier = Modifier.clickable {
+                                        NearIntentsCatalog.buildExplorerUrl("zcash", hash)?.let { url ->
+                                            LinkHelper.openLinkInAppBrowser(context, url)
+                                        }
+                                    },
+                                    text = "ZEC tx: ${hash.shorten()} ↗",
                                     style = ComposeAppTheme.typography.micro,
                                     color = ComposeAppTheme.colors.grey,
                                 )
@@ -525,6 +542,162 @@ private fun NearIntentSendScreen(
             VSpacer(height = 20.dp)
         }
     }
+}
+
+@Composable
+private fun ActiveTransferCard(
+    isSending: Boolean,
+    order: NearIntentOrderRecord?,
+    statusMessage: String?,
+    errorMessage: String?,
+    onRefreshStatus: () -> Unit,
+    onStartNew: () -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
+    val status = order?.lastStatus ?: "PREPARING_ZEC_TX"
+    val isSuccess = status == "SUCCESS"
+    val isFailed = status == "FAILED" || status == "REFUNDED"
+    val accent = when {
+        isSuccess -> ComposeAppTheme.colors.remus
+        isFailed || errorMessage != null -> ComposeAppTheme.colors.lucian
+        else -> ComposeAppTheme.colors.jacob
+    }
+    val cardBg = when {
+        isSuccess -> ComposeAppTheme.colors.green20
+        isFailed || errorMessage != null -> ComposeAppTheme.colors.red20
+        else -> ComposeAppTheme.colors.yellow20
+    }
+
+    val headline = when {
+        errorMessage != null -> "Ошибка отправки"
+        isSending && status == "PREPARING_ZEC_TX" -> "Отправляем Shielded ZEC…"
+        status == "PENDING_DEPOSIT" -> "Перевод в пути • Ждём подтверждения ZEC"
+        status == "KNOWN_DEPOSIT_TX" -> "ZEC получен • Идёт обработка"
+        status == "PROCESSING" -> "NEAR Intents доставляет ${order?.tokenSymbol ?: ""}…"
+        status == "SUCCESS" -> "Доставлено! ${order?.expectedOut ?: ""} ${order?.tokenSymbol ?: ""}"
+        status == "REFUNDED" -> "Средства возвращены в ZEC"
+        status == "FAILED" -> "Ошибка перевода"
+        else -> "Статус: $status"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(cardBg)
+            .border(1.5.dp, accent, RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = headline,
+            style = ComposeAppTheme.typography.headline2,
+            color = accent,
+        )
+
+        if (order != null) {
+            Text(
+                text = "${order.amountZec} ZEC → ${order.expectedOut} ${order.tokenSymbol} (${order.chainName})",
+                style = ComposeAppTheme.typography.subheadSB,
+                color = ComposeAppTheme.colors.leah,
+            )
+            Text(
+                text = "Получатель: ${order.recipient.shorten()}",
+                style = ComposeAppTheme.typography.caption,
+                color = ComposeAppTheme.colors.grey,
+            )
+        }
+
+        statusMessage?.let {
+            subhead2_leah(text = it)
+        }
+        errorMessage?.let {
+            Text(
+                text = it,
+                style = ComposeAppTheme.typography.caption,
+                color = ComposeAppTheme.colors.lucian,
+            )
+        }
+
+        val step1Done = order != null
+        val step2Done = order?.zecTxHash != null
+        val step3Done = status in setOf("KNOWN_DEPOSIT_TX", "PROCESSING", "SUCCESS")
+        val step4Done = isSuccess
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            StepLine(done = step1Done, active = isSending && !step1Done, text = "1. Получен депозит-адрес NEAR Intents")
+            StepLine(done = step2Done, active = isSending && step1Done && !step2Done, text = "2. Отправлен Shielded ZEC")
+            StepLine(done = step3Done, active = step2Done && !step3Done && !isFailed, text = "3. Подтверждение ZEC и своп NEAR Intents")
+            StepLine(done = step4Done, active = status == "PROCESSING", text = "4. Зачисление на адрес ${order?.chainName ?: ""}")
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            order?.zecTxHash?.let { hash ->
+                Text(
+                    modifier = Modifier.clickable {
+                        NearIntentsCatalog.buildExplorerUrl("zcash", hash)?.let(onOpenUrl)
+                    },
+                    text = "ZEC tx ↗",
+                    style = ComposeAppTheme.typography.captionSB,
+                    color = ComposeAppTheme.colors.jacob,
+                )
+            }
+            order?.destinationExplorerUrl?.let { url ->
+                Text(
+                    modifier = Modifier.clickable { onOpenUrl(url) },
+                    text = "${order.chainName} Explorer ↗",
+                    style = ComposeAppTheme.typography.captionSB,
+                    color = ComposeAppTheme.colors.remus,
+                )
+            }
+        }
+
+        if (!isSending) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (order != null && !isSuccess && !isFailed) {
+                    HSButton(
+                        modifier = Modifier.weight(1f),
+                        variant = ButtonVariant.Secondary,
+                        size = ButtonSize.Medium,
+                        title = stringResource(R.string.Button_Refresh),
+                        onClick = onRefreshStatus,
+                    )
+                }
+                HSButton(
+                    modifier = Modifier.weight(1f),
+                    variant = if (isSuccess || isFailed) ButtonVariant.Primary else ButtonVariant.Secondary,
+                    size = ButtonSize.Medium,
+                    title = "Новый перевод",
+                    onClick = onStartNew,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepLine(done: Boolean, active: Boolean, text: String) {
+    val prefix = when {
+        done -> "✓"
+        active -> "⏳"
+        else -> "•"
+    }
+    val color = when {
+        done -> ComposeAppTheme.colors.remus
+        active -> ComposeAppTheme.colors.jacob
+        else -> ComposeAppTheme.colors.grey
+    }
+    Text(
+        text = "$prefix $text",
+        style = ComposeAppTheme.typography.caption,
+        color = color,
+    )
 }
 
 @Composable
