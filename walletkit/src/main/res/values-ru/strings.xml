@@ -2020,4 +2020,12 @@
     <string name="NearIntents_GetQuote">Узнать курс</string>
     <string name="NearIntents_SendPrivately">Отправить приватно из ZEC</string>
     <string name="NearIntents_RecentOrders">Недавние переводы</string>
+    <string name="NearIntents_ReceiveTitle">Принять как ZEC</string>
+    <string name="NearIntents_ReceiveSubtitle">Примите USDC, SOL или EVM-токены как ZEC через NEAR Intents. Газ платит отправитель — вам не нужен SOL/ETH.</string>
+    <string name="NearIntents_ReceiveEntryTitle">Принять из другой сети как ZEC</string>
+    <string name="NearIntents_ReceiveEntrySubtitle">Отправитель шлёт Solana USDC, SOL или EVM USDC — вы получаете ZEC без газа</string>
+    <string name="NearIntents_ReceiveFromTitle">Чем платит отправитель</string>
+    <string name="NearIntents_ReceiveQuoteBtn">Узнать сколько получу ZEC</string>
+    <string name="NearIntents_CreateDepositAddress">Создать адрес и QR для оплаты</string>
+    <string name="NearIntents_RecentReceives">Недавние входящие</string>
 </resources>

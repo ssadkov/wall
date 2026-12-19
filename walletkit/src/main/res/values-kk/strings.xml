@@ -232,4 +232,12 @@
     <string name="NearIntents_GetQuote">Бағамды алу</string>
     <string name="NearIntents_SendPrivately">ZEC-тен құпия жіберу</string>
     <string name="NearIntents_RecentOrders">Соңғы төлемдер</string>
+    <string name="NearIntents_ReceiveTitle">ZEC ретінде қабылдау</string>
+    <string name="NearIntents_ReceiveSubtitle">NEAR Intents арқылы USDC, SOL немесе EVM токендерін ZEC ретінде қабылдаңыз. Газды жіберуші төлейді — сізге SOL/ETH қажет емес.</string>
+    <string name="NearIntents_ReceiveEntryTitle">Басқа желіден ZEC ретінде алу</string>
+    <string name="NearIntents_ReceiveEntrySubtitle">Жіберуші Solana USDC, SOL немесе EVM USDC жібереді — сіз газсыз ZEC аласыз</string>
+    <string name="NearIntents_ReceiveFromTitle">Жіберуші немен төлейді</string>
+    <string name="NearIntents_ReceiveQuoteBtn">ZEC сомасын есептеу</string>
+    <string name="NearIntents_CreateDepositAddress">Төлем мекенжайы мен QR жасау</string>
+    <string name="NearIntents_RecentReceives">Соңғы түсімдер</string>
 </resources>

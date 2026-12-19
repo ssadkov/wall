@@ -35,6 +35,7 @@ import io.horizontalsystems.designkit.theme.ComposeAppTheme
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
+import io.horizontalsystems.walletkit.modules.nearintents.NearIntentReceivePage
 import io.horizontalsystems.walletkit.modules.nearintents.NearIntentSendPage
 import io.horizontalsystems.walletkit.modules.receive.ReceiveChooseCoinPage
 import io.horizontalsystems.walletkit.ui.compose.components.FormsInput
@@ -223,6 +224,16 @@ fun AiAssistantScreen(navigation: HSNavigation) {
                     icon = painterResource(R.drawable.arrow_m_up_24),
                     onClick = {
                         navigation.slideFromRight(NearIntentSendPage)
+                    },
+                )
+                HSButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = ButtonVariant.Secondary,
+                    size = ButtonSize.Medium,
+                    title = stringResource(R.string.NearIntents_ReceiveEntryTitle),
+                    icon = painterResource(R.drawable.arrow_m_down_24),
+                    onClick = {
+                        navigation.slideFromRight(NearIntentReceivePage)
                     },
                 )
                 HSButton(

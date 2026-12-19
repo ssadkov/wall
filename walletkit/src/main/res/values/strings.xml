@@ -2365,4 +2365,12 @@
     <string name="NearIntents_GetQuote">Get Quote</string>
     <string name="NearIntents_SendPrivately">Send Privately with ZEC</string>
     <string name="NearIntents_RecentOrders">Recent Cross-Chain Payments</string>
+    <string name="NearIntents_ReceiveTitle">Receive as ZEC</string>
+    <string name="NearIntents_ReceiveSubtitle">Receive USDC, SOL or EVM tokens as ZEC via NEAR Intents. Sender pays network gas — you need 0 SOL/ETH.</string>
+    <string name="NearIntents_ReceiveEntryTitle">Receive as ZEC (Any Network)</string>
+    <string name="NearIntents_ReceiveEntrySubtitle">Get paid in Solana USDC, SOL, Base/Polygon/BSC USDC as ZEC — no gas needed</string>
+    <string name="NearIntents_ReceiveFromTitle">Sender Pays With</string>
+    <string name="NearIntents_ReceiveQuoteBtn">Calculate ZEC Payout</string>
+    <string name="NearIntents_CreateDepositAddress">Create Payment Address &amp; QR</string>
+    <string name="NearIntents_RecentReceives">Recent Incoming ZEC Swaps</string>
 </resources>

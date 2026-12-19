@@ -54,6 +54,7 @@ fun ReceiveTokenSelectScreen(
     onChainPageClick: (HSPage) -> Unit,
     onCoinClick: (Wallet) -> Unit,
     onBackPress: () -> Unit,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val viewModel = viewModel<ReceiveTokenSelectViewModel>(
         factory = ReceiveTokenSelectViewModel.Factory(activeAccount)
@@ -98,6 +99,9 @@ fun ReceiveTokenSelectScreen(
                     LazyColumn(
                         state = lazyListState
                     ) {
+                        item {
+                            header?.invoke()
+                        }
                         items(fullCoins) { fullCoin ->
                             ReceiveCoin(
                                 coinName = fullCoin.coin.name,

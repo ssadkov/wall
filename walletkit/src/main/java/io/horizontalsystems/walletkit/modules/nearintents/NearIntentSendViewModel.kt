@@ -77,7 +77,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
     private var quote: NearIntentQuote? = null
     private var isSending = false
     private var activeOrder: NearIntentOrderRecord? = null
-    private var recentOrders = NearIntentOrderStore.load(App.preferences)
+    private var recentOrders = NearIntentOrderStore.load(App.preferences).filter { it.direction == "SEND" }
     private var errorMessage: String? = null
     private var statusMessage: String? = null
 
@@ -413,7 +413,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
                     lastStatus = "PREPARING_ZEC_TX",
                 )
                 activeOrder = initialOrder
-                recentOrders = NearIntentOrderStore.upsert(App.preferences, initialOrder)
+                recentOrders = NearIntentOrderStore.upsert(App.preferences, initialOrder).filter { it.direction == "SEND" }
                 statusMessage = "Building Shielded ZEC transaction…"
                 emitState()
 
@@ -453,7 +453,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
                     lastStatus = "PENDING_DEPOSIT",
                 )
                 activeOrder = updatedOrder
-                recentOrders = NearIntentOrderStore.upsert(App.preferences, updatedOrder)
+                recentOrders = NearIntentOrderStore.upsert(App.preferences, updatedOrder).filter { it.direction == "SEND" }
                 // Clear quote immediately so the Send button disappears and cannot be double-tapped.
                 quote = null
                 statusMessage = statusDescription("PENDING_DEPOSIT", selectedRoute.chainName, updatedOrder.expectedOut, selectedRoute.tokenSymbol)
@@ -489,7 +489,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
                     activeOrder = updated
                     statusMessage = statusDescription(updated.lastStatus, updated.chainName, updated.expectedOut, updated.tokenSymbol)
                 }
-                recentOrders = NearIntentOrderStore.upsert(App.preferences, updated)
+                recentOrders = NearIntentOrderStore.upsert(App.preferences, updated).filter { it.direction == "SEND" }
                 emitState()
             } catch (e: CancellationException) {
                 throw e
@@ -517,7 +517,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
                         destinationExplorerUrl = resolvedExplorer,
                     )
                     activeOrder = current
-                    recentOrders = NearIntentOrderStore.upsert(App.preferences, current)
+                    recentOrders = NearIntentOrderStore.upsert(App.preferences, current).filter { it.direction == "SEND" }
                     statusMessage = when (status.status) {
                         "REFUNDED" -> "Возврат средств${status.refundReason?.let { ": $it" } ?: ""}"
                         else -> statusDescription(status.status, current.chainName, current.expectedOut, current.tokenSymbol)

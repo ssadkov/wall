@@ -47,6 +47,25 @@ data class NearIntentQuote(
     val isDryRun: Boolean,
 )
 
+data class NearIntentReceiveQuote(
+    val route: NearIntentRoute,
+    val amountInToken: BigDecimal,
+    val amountInBaseUnits: String,
+    val amountInUsd: String,
+    val amountOutZecFormatted: String,
+    val amountOutUsd: String,
+    val minAmountOutZecFormatted: String,
+    val timeEstimateSeconds: Int,
+    val depositAddress: String?,
+    val depositMemo: String?,
+    val zecRecipientUsed: String,
+    val deliveredToShielded: Boolean,
+    val correlationId: String?,
+    val deadline: String?,
+    val signature: String?,
+    val isDryRun: Boolean,
+)
+
 data class NearIntentStatus(
     val status: String,
     val updatedAt: String?,
@@ -71,6 +90,9 @@ data class NearIntentOrderRecord(
     val zecTxHash: String?,
     val lastStatus: String,
     val destinationExplorerUrl: String? = null,
+    val direction: String = "SEND",
+    val originExplorerUrl: String? = null,
+    val deliveredToShielded: Boolean = true,
 )
 
 object NearIntentsCatalog {
@@ -232,6 +254,61 @@ class NearIntentsClient {
         )
     }
 
+    suspend fun requestReceiveQuote(
+        route: NearIntentRoute,
+        amountInToken: BigDecimal,
+        zecRecipientAddress: String,
+        deliveredToShielded: Boolean,
+        refundAddress: String,
+        dry: Boolean,
+    ): NearIntentReceiveQuote = withContext(Dispatchers.IO) {
+        val baseUnits = amountInToken.movePointRight(route.decimals).toBigInteger()
+        require(baseUnits > java.math.BigInteger.ZERO) { "Amount must be greater than 0" }
+
+        val deadline = Instant.now().plus(60, ChronoUnit.MINUTES).toString()
+        val payload = JSONObject().apply {
+            put("dry", dry)
+            put("swapType", "FLEX_INPUT")
+            put("slippageTolerance", 100)
+            put("originAsset", route.assetId)
+            put("depositType", "ORIGIN_CHAIN")
+            put("destinationAsset", ZEC_ORIGIN_ASSET)
+            put("amount", baseUnits.toString())
+            put("refundTo", refundAddress.trim())
+            put("refundType", "ORIGIN_CHAIN")
+            put("recipient", zecRecipientAddress.trim())
+            put("recipientType", "DESTINATION_CHAIN")
+            put("deadline", deadline)
+        }
+
+        val responseText = httpPostJson("$BASE_URL/quote", payload.toString())
+        val json = JSONObject(responseText)
+        val quoteObj = json.getJSONObject("quote")
+
+        val minOutRaw = quoteObj.optString("minAmountOut", "")
+        val minOutZec = formatBaseUnits(minOutRaw, ZEC_DECIMALS)
+            ?: quoteObj.optString("amountOutFormatted", "")
+
+        NearIntentReceiveQuote(
+            route = route,
+            amountInToken = amountInToken,
+            amountInBaseUnits = baseUnits.toString(),
+            amountInUsd = quoteObj.optString("amountInUsd", "0"),
+            amountOutZecFormatted = quoteObj.optString("amountOutFormatted", "0"),
+            amountOutUsd = quoteObj.optString("amountOutUsd", "0"),
+            minAmountOutZecFormatted = minOutZec,
+            timeEstimateSeconds = quoteObj.optInt("timeEstimate", 0),
+            depositAddress = quoteObj.optString("depositAddress", "").takeIf { it.isNotBlank() },
+            depositMemo = quoteObj.optString("depositMemo", "").takeIf { it.isNotBlank() },
+            zecRecipientUsed = zecRecipientAddress.trim(),
+            deliveredToShielded = deliveredToShielded,
+            correlationId = json.optString("correlationId", "").takeIf { it.isNotBlank() },
+            deadline = quoteObj.optString("deadline", "").takeIf { it.isNotBlank() },
+            signature = json.optString("signature", "").takeIf { it.isNotBlank() },
+            isDryRun = dry,
+        )
+    }
+
     suspend fun fetchStatus(depositAddress: String, depositMemo: String? = null): NearIntentStatus =
         withContext(Dispatchers.IO) {
             val encodedAddr = URLEncoder.encode(depositAddress, "UTF-8")
@@ -356,6 +433,9 @@ object NearIntentOrderStore {
                             zecTxHash = o.optString("zecTxHash").takeIf { it.isNotBlank() },
                             lastStatus = o.optString("lastStatus", "PENDING_DEPOSIT"),
                             destinationExplorerUrl = o.optString("destinationExplorerUrl").takeIf { it.isNotBlank() },
+                            direction = o.optString("direction", "SEND").ifBlank { "SEND" },
+                            originExplorerUrl = o.optString("originExplorerUrl").takeIf { it.isNotBlank() },
+                            deliveredToShielded = o.optBoolean("deliveredToShielded", true),
                         )
                     )
                 }
@@ -384,6 +464,9 @@ object NearIntentOrderStore {
                     put("zecTxHash", r.zecTxHash.orEmpty())
                     put("lastStatus", r.lastStatus)
                     put("destinationExplorerUrl", r.destinationExplorerUrl.orEmpty())
+                    put("direction", r.direction)
+                    put("originExplorerUrl", r.originExplorerUrl.orEmpty())
+                    put("deliveredToShielded", r.deliveredToShielded)
                 }
             )
         }
