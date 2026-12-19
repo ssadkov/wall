@@ -2011,4 +2011,13 @@
     <string name="Ai_Credits_Title">Доступ к Private AI</string>
     <string name="Ai_Credits_Description">Локальное определение сети работает офлайн без утечек. Объяснение транзакций через приватный TEE AI и ончейн-проверка рисков оплачиваются приватно из Shielded ZEC.</string>
     <string name="Balance_AskAi">AI</string>
+
+    <string name="NearIntents_Title">Приватная оплата в другую сеть</string>
+    <string name="NearIntents_Subtitle">Отправляйте на Solana, Base, Optimism, Polygon, BSC или NEAR приватно из Shielded ZEC через NEAR Intents 1Click.</string>
+    <string name="NearIntents_EntryTitle">Оплатить в другой блокчейн</string>
+    <string name="NearIntents_EntrySubtitle">Приватно из Shielded ZEC (Solana USDC, SOL, EVM, NEAR)</string>
+    <string name="NearIntents_DestinationTitle">Сеть и токен получателя</string>
+    <string name="NearIntents_GetQuote">Узнать курс</string>
+    <string name="NearIntents_SendPrivately">Отправить приватно из ZEC</string>
+    <string name="NearIntents_RecentOrders">Недавние переводы</string>
 </resources>

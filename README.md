@@ -8,7 +8,7 @@ Fork of [Unstoppable Wallet (Android)](https://github.com/horizontalsystems/unst
 Hackathon: Zcash Build Weekend (buildz.cash), Dec 19-20, 2026.
 Category: to be chosen at submission (Payments, Finance & Commerce, or Unstoppable Open-Source Challenge).
 
-> **Status:** work in progress. Everything in "Planned" below is a plan, not a shipped feature. The final list of what actually works is in section 7.
+> **Status:** active hackathon build (Dec 19–20, 2026). Features marked **Implemented** are built in this branch; items in **Roadmap** are planned next steps. See section 7 for exact status.
 
 ## 1. Team
 
@@ -21,12 +21,18 @@ Category: to be chosen at submission (Payments, Finance & Commerce, or Unstoppab
 
 **Who it is for.** Non-technical users, first of all in Kazakhstan (KZT prices, Kazakh and Russian UI).
 
-**How it works (planned).**
-1. **Simple home screen.** ZEC on top, balance in USD and KZT, two big actions: *Send* and *Receive*. Swaps, markets, favorites and chain lists are hidden (moved to an "Advanced" area).
-2. **Private AI explainer.** Before any send, the AI explains in plain language what will happen: where the money goes, what it costs, what stays private.
-3. **Address screening.** The AI checks any unfamiliar address (see below).
-4. **Pay for AI from the wallet.** AI credits are paid from the wallet itself, without a card or an account.
+**How it works (Implemented so far).**
+1. **Simple home screen & 4-tab navigation.** ZEC pinned at the top, balance in USD and KZT (live National Bank of Kazakhstan rate + fallback), simplified 4-tab bar (*Balance*, *Activity*, *AI*, *Settings*), Swap and Markets removed from the main tabs.
+2. **Kazakh (`kk`) + Russian (`ru`) + English (`en`) UI.** Kazakh localization and flag added cleanly into `LocaleHelper` and `values-kk/strings.xml`.
+3. **Private cross-chain payout via NEAR Intents 1Click (`NearIntentSendPage`).** From *Send → Pay to Another Blockchain* (or from the AI tab), users pay Solana (`USDC`, `SOL`, `USDT`), Base/Optimism/Polygon/BSC (`USDC`), or NEAR (`USDC`) directly from Shielded ZEC using the permissionless `1click.chaindefuser.com/v0` API with live quote preview, local order history, and status polling.
+4. **Local AI address check (`AiAssistantScreen`).** Offline format/privacy classification (Zcash Unified vs Sapling vs Transparent, EVM, Solana, NEAR, Bitcoin) + local contacts lookup.
 5. **One wallet from a passkey.** Inherited from Unstoppable: a passkey creates a standard 24-word BIP-39 wallet (ZEC, EVM, Solana, NEAR and others share one seed).
+
+### Roadmap (Planned)
+1. **AI pre-check & Q&A before sending.** Before signing any transfer or cross-chain payout, the Private AI explains what will happen in plain language (amounts in `$` and `₸`, destination network, privacy impact) and lets the user ask follow-up questions.
+2. **Screenshot & image input in Private AI.** Users can attach screenshots (payment requests, QR codes, chat invoices, or unfamiliar dApp screens) directly inside the Private AI chat — like a private ChatGPT inside the wallet — so non-technical users don't have to copy-paste raw hex strings.
+3. **On-chain risk & frequency screening.** Explorer/RPC lookups for public chains (address age, tx count, verified contract status, bursty frequency / dust signals).
+4. **Private AI billing from Shielded ZEC.** Hackathon MVP provides a free daily allowance (e.g., 10 free AI requests/day per wallet); on the roadmap, extra credits are topped up privately from Shielded ZEC via NEAR Intents without a card or account.
 
 ### AI address screening (planned)
 
@@ -51,7 +57,7 @@ Risk scoring starts as transparent rules. A small ML model (for example, logisti
 ## 3. Zcash Integration
 
 - **How it uses Zcash:** shielded ZEC is the main asset of the home screen. The wallet inherits Unstoppable's Zcash support, built on the Zcash Android SDK (Horizontal Systems' build of the Zodl SDK).
-- **Tools and libraries:** Zcash Android wallet SDK (via Unstoppable), ZIP-321 payment requests (planned), NEAR Intents (planned, for cross-chain payouts and for paying for AI).
+- **Tools and libraries:** Zcash Android wallet SDK (via Unstoppable), direct NEAR Intents 1Click API (`https://1click.chaindefuser.com/v0`, implemented for Shielded ZEC → Solana/EVM/NEAR payouts), ZIP-321 payment requests (planned).
 - **What stays private:** shielded balance, shielded transaction history and amounts stay private by Zcash's design.
 - **Who can access it:** only the holder of the seed or viewing keys.
 - **What does not stay private (be honest):**
@@ -100,8 +106,9 @@ Notes from real testing:
 
 ## 7. Project Limitations
 
-- Incomplete: simplified home screen, AI explainer, address screening, KZT currency, Kazakh language, paying for AI. At the time of writing these are planned, not done.
-- Known issues: Android only. Brand, icon and theme are placeholders. Swaps in the base app go through Unstoppable's own backend (USwap) with their API key.
+- Incomplete: AI Q&A and screenshot understanding on Send confirmation, on-chain explorer risk lookups, and ZEC-funded AI billing (hackathon MVP targets 10 free AI requests/day per wallet).
+- Known issues: Android only. Brand, icon and theme are placeholders. Swaps in the upstream base screens go through Unstoppable's own backend (USwap); our new cross-chain payout screen talks directly to NEAR Intents 1Click without USwap.
+- Note on ZEC refund address: 1Click API currently validates transparent `t1...` refund addresses for ZEC `refundTo`; our client uses the wallet's `t1...` refund address while sending from Shielded ZEC.
 - No iOS version: the author has no Mac.
 
 ### What was built before the event and what is reused

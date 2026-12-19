@@ -2356,4 +2356,13 @@
     <string name="Ai_Credits_Title">Private AI Access</string>
     <string name="Ai_Credits_Description">Local address detection works offline with zero data leaks. Cloud/TEE AI transaction explanation &amp; on-chain risk screening can be funded privately via Shielded ZEC.</string>
     <string name="Balance_AskAi">AI</string>
+
+    <string name="NearIntents_Title">Private Cross-Chain Pay</string>
+    <string name="NearIntents_Subtitle">Pay Solana, Base, Optimism, Polygon, BSC or NEAR privately from Shielded ZEC via NEAR Intents 1Click.</string>
+    <string name="NearIntents_EntryTitle">Pay to Another Blockchain</string>
+    <string name="NearIntents_EntrySubtitle">Private payout from Shielded ZEC (Solana USDC, SOL, EVM, NEAR)</string>
+    <string name="NearIntents_DestinationTitle">Destination Network &amp; Asset</string>
+    <string name="NearIntents_GetQuote">Get Quote</string>
+    <string name="NearIntents_SendPrivately">Send Privately with ZEC</string>
+    <string name="NearIntents_RecentOrders">Recent Cross-Chain Payments</string>
 </resources>

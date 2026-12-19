@@ -223,4 +223,13 @@
     <string name="Ai_Credits_Title">Private AI қолжетімділігі</string>
     <string name="Ai_Credits_Description">Желіні анықтау офлайн режимінде деректерді жібермей жұмыс істейді. Транзакцияларды TEE AI арқылы түсіндіру мен ончейн тексеру Shielded ZEC арқылы құпия төленеді.</string>
     <string name="Balance_AskAi">AI</string>
+
+    <string name="NearIntents_Title">Басқа желіге құпия төлем</string>
+    <string name="NearIntents_Subtitle">NEAR Intents 1Click арқылы Shielded ZEC-тен Solana, Base, Optimism, Polygon, BSC немесе NEAR желісіне құпия жіберіңіз.</string>
+    <string name="NearIntents_EntryTitle">Басқа блокчейнге төлеу</string>
+    <string name="NearIntents_EntrySubtitle">Shielded ZEC арқылы құпия төлем (Solana USDC, SOL, EVM, NEAR)</string>
+    <string name="NearIntents_DestinationTitle">Алушы желісі мен токені</string>
+    <string name="NearIntents_GetQuote">Бағамды алу</string>
+    <string name="NearIntents_SendPrivately">ZEC-тен құпия жіберу</string>
+    <string name="NearIntents_RecentOrders">Соңғы төлемдер</string>
 </resources>
