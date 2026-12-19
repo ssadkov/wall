@@ -5,6 +5,8 @@
 
 Fork of [Unstoppable Wallet (Android)](https://github.com/horizontalsystems/unstoppable-wallet-android) by Horizontal Systems, MIT License. See [`docs/UPSTREAM_README.md`](docs/UPSTREAM_README.md) for the original README. The product name, icon and theme are placeholders and will change.
 
+The [Zerek brand kit](docs/brand/zerek/README.md) contains the logo artwork, palette and typography for the light and dark designs.
+
 Hackathon: Zcash Build Weekend (buildz.cash), Dec 19-20, 2026.
 Category: to be chosen at submission (Payments, Finance & Commerce, or Unstoppable Open-Source Challenge).
 
