@@ -1,13 +1,16 @@
 package io.horizontalsystems.walletkit.uiv3.components.bars
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.ripple
@@ -102,12 +105,16 @@ fun HSTopAppBar(
         },
         actions = {
             Row(
-                modifier = Modifier.padding(end = 4.dp)
+                modifier = Modifier.padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 menuItems.forEach { menuItem: IMenuItem ->
                     when (menuItem) {
                         is MenuItem -> {
-                            if (menuItem.icon != null) {
+                            if (menuItem.icon != null && menuItem.showLabel) {
+                                LabeledTopBarButton(menuItem)
+                            } else if (menuItem.icon != null) {
                                 Box(
                                     modifier = Modifier.size(40.dp),
                                 ) {
@@ -255,6 +262,42 @@ fun MenuDropdown(menuItemDropdown: MenuItemDropdown)     {
             )
         }
     )
+}
+
+@Composable
+private fun LabeledTopBarButton(menuItem: MenuItem) {
+    val iconRes = menuItem.icon ?: return
+    val colors = ComposeAppTheme.colors
+    val shape = RoundedCornerShape(12.dp)
+    val contentTint = when {
+        !menuItem.enabled -> colors.grey
+        menuItem.tint != Color.Unspecified -> menuItem.tint
+        else -> colors.leah
+    }
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(colors.lawrence)
+            .border(1.dp, colors.abraham, shape)
+            .then(menuItem.testTag?.let { Modifier.testTag(it) } ?: Modifier)
+            .clickable(enabled = menuItem.enabled, onClick = menuItem.onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = contentTint,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = menuItem.title.getString(),
+            style = ComposeAppTheme.typography.captionSB,
+            color = contentTint,
+            maxLines = 1,
+        )
+    }
 }
 
 @Preview

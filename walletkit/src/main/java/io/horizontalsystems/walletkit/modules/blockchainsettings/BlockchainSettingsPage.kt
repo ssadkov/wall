@@ -24,6 +24,8 @@ import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.evmnetwork.EvmNetworkPage
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
@@ -68,8 +70,19 @@ private fun BlockchainSettingsScreen(
                 otherChains = viewModel.otherChains,
                 navigation = navigation
             )
-            VSpacer(44.dp)
+            VSpacer(84.dp)
         }
+
+        ZerekContextAiOverlay(
+            screenContext = ZerekScreenContext(
+                screenKey = "settings_blockchains",
+                screenTitle = "Blockchain Settings",
+                badgeText = "Blockchains",
+                contextSummary = "User can configure RPC nodes, sync sources, and restore modes for Bitcoin-like chains " +
+                    "and EVM/other blockchains.",
+            ),
+            navigation = navigation,
+        )
     }
 }
 

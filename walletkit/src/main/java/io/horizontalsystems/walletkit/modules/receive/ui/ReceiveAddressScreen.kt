@@ -71,7 +71,10 @@ import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.entities.ViewState
 import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.coin.overview.ui.Loading
+import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.receive.ReceiveModule
 import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.walletkit.ui.compose.components.ListErrorView
@@ -109,6 +112,7 @@ fun ReceiveAddressScreen(
     slot1: @Composable () -> Unit = {},
     onBackPress: () -> Unit,
     closeModule: (() -> Unit)? = null,
+    navigation: HSNavigation? = null,
 ) {
     val localView = LocalView.current
     val openAmountDialog = remember { mutableStateOf(false) }
@@ -284,7 +288,35 @@ fun ReceiveAddressScreen(
                 }
             )
         }
+
+        ZerekContextAiOverlay(
+            screenContext = buildReceiveAddressContext(title, uiState),
+            navigation = navigation,
+        )
     }
+}
+
+private fun buildReceiveAddressContext(
+    title: String,
+    uiState: ReceiveModule.AbstractUiState,
+): ZerekScreenContext {
+    val isShieldedZec = uiState.address.startsWith("u1") || uiState.address.startsWith("zs1")
+    val summary = buildString {
+        appendLine("Screen: $title")
+        appendLine("Address format: ${if (isShieldedZec) "Zcash Shielded Unified address (private — sender, receiver, amount hidden)" else "Blockchain receive address"}")
+        if (uiState.address.isNotBlank()) {
+            appendLine("Receive address: ${uiState.address}")
+        }
+        uiState.amount?.let { appendLine("Requested payment amount set: $it") }
+        if (uiState.watchAccount) appendLine("Watch-only account warning is shown.")
+        append("User can show the QR code, tap Copy, Share, or Set Amount.")
+    }
+    return ZerekScreenContext(
+        screenKey = "receive_addr_$title",
+        screenTitle = title,
+        badgeText = if (isShieldedZec) "Shielded QR" else "Receive QR",
+        contextSummary = summary,
+    )
 }
 
 @Composable

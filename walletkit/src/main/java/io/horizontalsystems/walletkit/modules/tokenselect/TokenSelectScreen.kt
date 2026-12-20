@@ -19,10 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import io.horizontalsystems.designkit.components.HSFolderTab
 import io.horizontalsystems.designkit.components.HSTabsFolder
 import io.horizontalsystems.designkit.components.HSTabsFolderContent
 import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewItem2
 import io.horizontalsystems.walletkit.modules.balance.ui.BalanceCardInner2
 import io.horizontalsystems.walletkit.modules.balance.ui.BalanceCardSubtitleType
@@ -158,5 +161,18 @@ fun TokenSelectScreen(
                 )
             }
         }
+
+        ZerekContextAiOverlay(
+            screenContext = ZerekScreenContext(
+                screenKey = "token_select_$title",
+                screenTitle = "$title — Choose Token",
+                badgeText = title,
+                contextSummary = "User is choosing which coin from their wallet to use on the '$title' screen. " +
+                    "Top banner lets them privately pay Solana, Base, Polygon, BSC, Optimism or NEAR addresses using Shielded ZEC via NEAR Intents. " +
+                    "Below is the list of wallet coins with available balances.",
+            ),
+            navigation = navigation,
+            fabBottomPadding = 84.dp,
+        )
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,6 +38,8 @@ import io.horizontalsystems.designkit.components.HSIconButton
 import io.horizontalsystems.designkit.theme.ComposeAppTheme
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.modules.pin.DisableDuressPinSheet
@@ -299,8 +302,22 @@ private fun SecurityCenterScreen(
                 }
             }
 
-            VSpacer(height = 32.dp)
+            VSpacer(height = 84.dp)
         }
+
+        ZerekContextAiOverlay(
+            screenContext = remember(uiState.pinEnabled, uiState.biometricsEnabled, uiState.duressPinEnabled) {
+                ZerekScreenContext(
+                    screenKey = "settings_security",
+                    screenTitle = "Security Settings",
+                    badgeText = "Security",
+                    contextSummary = "PIN enabled: ${uiState.pinEnabled}, Biometrics: ${uiState.biometricsEnabled}, " +
+                        "Duress PIN: ${uiState.duressPinEnabled}. Screen includes Passcode, Auto-Lock, " +
+                        "Defense System (Phishing check / Scam & Swap Protection), and Duress Mode.",
+                )
+            },
+            navigation = navigation,
+        )
     }
 }
 

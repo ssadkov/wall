@@ -519,7 +519,7 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
                     activeOrder = current
                     recentOrders = NearIntentOrderStore.upsert(App.preferences, current).filter { it.direction == "SEND" }
                     statusMessage = when (status.status) {
-                        "REFUNDED" -> "Возврат средств${status.refundReason?.let { ": $it" } ?: ""}"
+                        "REFUNDED" -> "Refunded${status.refundReason?.let { ": $it" } ?: ""}"
                         else -> statusDescription(status.status, current.chainName, current.expectedOut, current.tokenSymbol)
                     }
                     emitState()
@@ -540,15 +540,15 @@ class NearIntentSendViewModel : ViewModelUiState<NearIntentSendUiState>() {
         expectedOut: String,
         tokenSymbol: String,
     ): String = when (status) {
-        "PREPARING_ZEC_TX" -> "Готовим приватную ZEC-транзакцию…"
-        "PENDING_DEPOSIT" -> "ZEC отправлен! Ждём подтверждения в сети Zcash и обнаружения в NEAR Intents (~2–7 мин)…"
-        "KNOWN_DEPOSIT_TX" -> "Депозит ZEC обнаружен, ждём подтверждений…"
-        "INCOMPLETE_DEPOSIT" -> "Получен неполный депозит — проверьте детали"
-        "PROCESSING" -> "NEAR Intents отправляет $expectedOut $tokenSymbol в $chainName…"
-        "SUCCESS" -> "Доставлено! $expectedOut $tokenSymbol отправлено на $chainName"
-        "REFUNDED" -> "Средства возвращены на ZEC-адрес возврата"
-        "FAILED" -> "Ошибка обмена"
-        else -> "Статус: $status"
+        "PREPARING_ZEC_TX" -> "Preparing private Shielded ZEC transaction…"
+        "PENDING_DEPOSIT" -> "ZEC sent! Waiting for Zcash confirmation and NEAR Intents pickup (~2–7 min)…"
+        "KNOWN_DEPOSIT_TX" -> "ZEC deposit detected, waiting for confirmations…"
+        "INCOMPLETE_DEPOSIT" -> "Incomplete deposit received — please check details"
+        "PROCESSING" -> "NEAR Intents is delivering $expectedOut $tokenSymbol on $chainName…"
+        "SUCCESS" -> "Delivered! $expectedOut $tokenSymbol arrived on $chainName"
+        "REFUNDED" -> "Funds refunded to your ZEC refund address"
+        "FAILED" -> "Swap failed"
+        else -> "Status: $status"
     }
 
     private suspend fun resolveRefundAddress(): String? {

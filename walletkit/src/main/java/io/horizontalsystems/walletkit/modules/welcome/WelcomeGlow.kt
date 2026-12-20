@@ -122,14 +122,14 @@ private class GlowLayer(
     }
 }
 
-// Back to front
+// Back to front — Zerek Mustard Gold & Warm Amber glow
 private val GlowLayers = listOf(
     GlowLayer(
-        color = Color(0xFFFF0000),
+        color = Color(0xFF8C6214),
         centerAboveBottom = 93f,
         outerRadius = 640f,
         alphaStops = floatArrayOf(0.5517f, 0.5294f, 0.4673f, 0.3787f, 0.2808f, 0.1897f, 0.1163f, 0.0644f, 0.0322f, 0.0144f, 0.0058f, 0.0021f, 0f),
-        opacity = 0.6f,
+        opacity = 0.55f,
         scaleAmplitude = 0.07f,
         lift = 18f,
         drift = 10f,
@@ -138,11 +138,11 @@ private val GlowLayers = listOf(
         pulseGain = 0.6f,
     ),
     GlowLayer(
-        color = Color(0xFFFFBB00),
+        color = Color(0xFFF5C84C),
         centerAboveBottom = -61f,
         outerRadius = 280f,
         alphaStops = floatArrayOf(0.9660f, 0.9530f, 0.9091f, 0.8236f, 0.6911f, 0.5230f, 0.3483f, 0.2000f, 0.0975f, 0.0399f, 0.0135f, 0.0038f, 0f),
-        opacity = 1.0f,
+        opacity = 0.9f,
         scaleAmplitude = 0.16f,
         lift = 34f,
         drift = 22f,
@@ -151,11 +151,11 @@ private val GlowLayers = listOf(
         pulseGain = 1.3f,
     ),
     GlowLayer(
-        color = Color(0xFFFE4A11),
+        color = Color(0xFFD4A024),
         centerAboveBottom = 14f,
         outerRadius = 460f,
         alphaStops = floatArrayOf(0.7220f, 0.6962f, 0.6229f, 0.5143f, 0.3888f, 0.2669f, 0.1650f, 0.0912f, 0.0448f, 0.0194f, 0.0074f, 0.0025f, 0f),
-        opacity = 0.8f,
+        opacity = 0.75f,
         scaleAmplitude = 0.10f,
         lift = 26f,
         drift = 16f,

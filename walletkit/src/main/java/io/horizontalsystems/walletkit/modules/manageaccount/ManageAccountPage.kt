@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalView
@@ -34,6 +35,8 @@ import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.backuplocal.BackupLocalPage
 import io.horizontalsystems.walletkit.modules.balance.HeaderNote
 import io.horizontalsystems.walletkit.modules.manageaccount.ManageAccountModule.BackupItem
@@ -195,8 +198,22 @@ fun ManageAccountScreen(navigation: HSNavigation, accountId: String) {
                             )
                         }
                     })
-                VSpacer(32.dp)
+                VSpacer(84.dp)
             }
+
+            ZerekContextAiOverlay(
+                screenContext = remember(accountId, viewState.title, viewState.headerNote) {
+                    ZerekScreenContext(
+                        screenKey = "manage_account_$accountId",
+                        screenTitle = "Wallet Management",
+                        badgeText = viewState.title,
+                        contextSummary = "Wallet name: ${viewState.title}. User can rename the wallet, " +
+                            "back up the recovery phrase or local encrypted file, view public/private keys, " +
+                            "or unlink the wallet from this device. Remind the user never to share seed phrases or private keys.",
+                    )
+                },
+                navigation = navigation,
+            )
         }
     }
 }

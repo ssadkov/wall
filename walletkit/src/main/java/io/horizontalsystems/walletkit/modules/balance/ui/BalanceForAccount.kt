@@ -9,6 +9,7 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -21,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
@@ -30,6 +33,7 @@ import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.utils.ModuleField
 import io.horizontalsystems.walletkit.entities.ViewState
 import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.ai.ZerekMark
 import io.horizontalsystems.walletkit.modules.balance.AccountViewItem
 import io.horizontalsystems.walletkit.modules.balance.BalanceModule
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewModel
@@ -135,13 +139,17 @@ fun BalanceForAccount(
     BackupRequiredAlert(navigation)
 
     HSScaffold(
-        title = accountViewItem.name,
+        title = stringResource(R.string.App_Brand_Zerek),
+        leadingIcon = {
+            ZerekMark(modifier = Modifier.size(34.dp))
+        },
         menuItems = buildList {
             if (!viewModel.uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount) {
                 add(
                     MenuItem(
-                        title = TranslatableString.ResString(R.string.WalletConnect_NewConnect),
+                        title = TranslatableString.ResString(R.string.Balance_Scan),
                         icon = R.drawable.scan_24,
+                        showLabel = true,
                         onClick = {
                             onScanClick(qrScannerLauncher, context)
                         }
@@ -150,8 +158,9 @@ fun BalanceForAccount(
             }
             add(
                 MenuItem(
-                    title = TranslatableString.ResString(R.string.Activity_Title),
+                    title = TranslatableString.ResString(R.string.Balance_History),
                     icon = R.drawable.clock_24,
+                    showLabel = true,
                     testTag = TestTags.BALANCE_TRANSACTIONS,
                     onClick = {
                         navigation.slideFromRight(TransactionsPage)
@@ -165,8 +174,9 @@ fun BalanceForAccount(
             )
             add(
                 MenuItem(
-                    title = TranslatableString.ResString(R.string.ManageAccounts_Title),
+                    title = TranslatableString.ResString(R.string.Balance_Wallets),
                     icon = R.drawable.wallet_change_24,
+                    showLabel = true,
                     testTag = TestTags.BALANCE_MANAGE_ACCOUNTS,
                     onClick = {
                         navigation.slideFromRight(

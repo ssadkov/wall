@@ -1,3 +1,4 @@
+import java.util.Properties
 import java.util.concurrent.TimeUnit
 
 plugins {
@@ -27,6 +28,17 @@ android {
 
         consumerProguardFiles("consumer-rules.pro")
         vectorDrawables.useSupportLibrary = true
+
+        val localProps = Properties().apply {
+            val file = rootProject.file("local.properties")
+            if (file.isFile) file.inputStream().use { load(it) }
+        }
+        val zerekProxyToken = (
+            localProps.getProperty("zerek.proxy.client.token")
+                ?: System.getenv("ZEREK_PROXY_CLIENT_TOKEN")
+                ?: ""
+            ).trim().replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "ZEREK_PROXY_CLIENT_TOKEN", "\"$zerekProxyToken\"")
     }
 
     buildTypes {

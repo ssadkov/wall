@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -48,6 +49,8 @@ import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.shorten
 import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.managewallets.ManageWalletsPage
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
@@ -82,8 +85,37 @@ private fun NearIntentSendScreen(
     val kztRateState by App.kztRateManager.rateFlow.collectAsState()
     val context = LocalContext.current
     val view = LocalView.current
+    var recipientPresetSeed by remember { mutableStateOf<String?>(null) }
+    var recipientPresetCounter by remember { mutableIntStateOf(0) }
     var amountPresetSeed by remember { mutableStateOf<String?>(null) }
     var amountPresetCounter by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        val prefill = NearIntentSendPrefill.consume() ?: return@LaunchedEffect
+        resolveNearIntentRoute(uiState.routes, prefill.address, prefill.tokenSymbol)?.let { route ->
+            viewModel.onSelectRoute(route)
+        }
+        prefill.address?.let { addr ->
+            recipientPresetSeed = addr
+            recipientPresetCounter++
+            viewModel.onRecipientChange(addr)
+        }
+        val solUsdPrice = try {
+            App.marketKit.coinPrice("solana", "USD")?.value
+        } catch (_: IllegalStateException) {
+            null
+        }
+        convertNearIntentPrefillAmountToZec(
+            amount = prefill.amount,
+            tokenSymbol = prefill.tokenSymbol,
+            zecUsdPrice = uiState.zecUsdPrice,
+            solUsdPrice = solUsdPrice,
+        )?.let { zecStr ->
+            amountPresetSeed = zecStr
+            amountPresetCounter++
+            viewModel.onAmountChange(zecStr)
+        }
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.syncNow()
@@ -311,13 +343,16 @@ private fun NearIntentSendScreen(
                     }
 
                     // Recipient address
-                    FormsInput(
-                        hint = uiState.selectedRoute.addressHint,
-                        pasteEnabled = true,
-                        qrScannerEnabled = true,
-                        singleLine = true,
-                    ) { value ->
-                        viewModel.onRecipientChange(value)
+                    key(recipientPresetCounter) {
+                        FormsInput(
+                            initial = recipientPresetSeed,
+                            hint = uiState.selectedRoute.addressHint,
+                            pasteEnabled = true,
+                            qrScannerEnabled = true,
+                            singleLine = true,
+                        ) { value ->
+                            viewModel.onRecipientChange(value)
+                        }
                     }
 
                     if (uiState.recipientAddress.isNotEmpty()) {
@@ -539,8 +574,27 @@ private fun NearIntentSendScreen(
                 }
             }
 
-            VSpacer(height = 20.dp)
+            VSpacer(height = 72.dp)
         }
+
+        ZerekContextAiOverlay(
+            screenContext = ZerekScreenContext(
+                screenKey = "near_intent_send",
+                screenTitle = "Private Cross-Chain Pay (Shielded ZEC)",
+                badgeText = "ZEC → ${uiState.selectedRoute.chainName}",
+                contextSummary = buildString {
+                    appendLine("Screen: Pay ${uiState.selectedRoute.tokenSymbol} on ${uiState.selectedRoute.chainName} privately from Shielded ZEC via NEAR Intents.")
+                    appendLine("Available Shielded ZEC balance: ${uiState.availableShieldedZec.toPlainString()} ZEC.")
+                    if (uiState.recipientAddress.isNotBlank()) appendLine("Recipient entered: ${uiState.recipientAddress}")
+                    if (uiState.amountInput.isNotBlank()) appendLine("Amount entered: ${uiState.amountInput} ZEC")
+                    uiState.quote?.let { q ->
+                        appendLine("Live quote: sends ${q.amountInZec.toPlainString()} ZEC -> delivers ~${q.amountOutFormatted} ${uiState.selectedRoute.tokenSymbol}.")
+                    }
+                    append("This keeps the user's own wallet identity unlinked on the destination chain.")
+                },
+            ),
+            navigation = navigation,
+        )
     }
 }
 
@@ -569,15 +623,15 @@ private fun ActiveTransferCard(
     }
 
     val headline = when {
-        errorMessage != null -> "Ошибка отправки"
-        isSending && status == "PREPARING_ZEC_TX" -> "Отправляем Shielded ZEC…"
-        status == "PENDING_DEPOSIT" -> "Перевод в пути • Ждём подтверждения ZEC"
-        status == "KNOWN_DEPOSIT_TX" -> "ZEC получен • Идёт обработка"
-        status == "PROCESSING" -> "NEAR Intents доставляет ${order?.tokenSymbol ?: ""}…"
-        status == "SUCCESS" -> "Доставлено! ${order?.expectedOut ?: ""} ${order?.tokenSymbol ?: ""}"
-        status == "REFUNDED" -> "Средства возвращены в ZEC"
-        status == "FAILED" -> "Ошибка перевода"
-        else -> "Статус: $status"
+        errorMessage != null -> "Send Failed"
+        isSending && status == "PREPARING_ZEC_TX" -> "Sending Shielded ZEC…"
+        status == "PENDING_DEPOSIT" -> "In Progress • Waiting for ZEC Confirmation"
+        status == "KNOWN_DEPOSIT_TX" -> "ZEC Received • Processing Swap"
+        status == "PROCESSING" -> "NEAR Intents Delivering ${order?.tokenSymbol ?: ""}…"
+        status == "SUCCESS" -> "Delivered! ${order?.expectedOut ?: ""} ${order?.tokenSymbol ?: ""}"
+        status == "REFUNDED" -> "Refunded to ZEC"
+        status == "FAILED" -> "Transfer Failed"
+        else -> "Status: $status"
     }
 
     Column(
@@ -602,7 +656,7 @@ private fun ActiveTransferCard(
                 color = ComposeAppTheme.colors.leah,
             )
             Text(
-                text = "Получатель: ${order.recipient.shorten()}",
+                text = "Recipient: ${order.recipient.shorten()}",
                 style = ComposeAppTheme.typography.caption,
                 color = ComposeAppTheme.colors.grey,
             )
@@ -625,10 +679,10 @@ private fun ActiveTransferCard(
         val step4Done = isSuccess
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            StepLine(done = step1Done, active = isSending && !step1Done, text = "1. Получен депозит-адрес NEAR Intents")
-            StepLine(done = step2Done, active = isSending && step1Done && !step2Done, text = "2. Отправлен Shielded ZEC")
-            StepLine(done = step3Done, active = step2Done && !step3Done && !isFailed, text = "3. Подтверждение ZEC и своп NEAR Intents")
-            StepLine(done = step4Done, active = status == "PROCESSING", text = "4. Зачисление на адрес ${order?.chainName ?: ""}")
+            StepLine(done = step1Done, active = isSending && !step1Done, text = "1. NEAR Intents deposit address created")
+            StepLine(done = step2Done, active = isSending && step1Done && !step2Done, text = "2. Shielded ZEC sent")
+            StepLine(done = step3Done, active = step2Done && !step3Done && !isFailed, text = "3. ZEC confirmed & NEAR Intents swap")
+            StepLine(done = step4Done, active = status == "PROCESSING", text = "4. Delivered on ${order?.chainName ?: ""}")
         }
 
         Row(
@@ -673,7 +727,7 @@ private fun ActiveTransferCard(
                     modifier = Modifier.weight(1f),
                     variant = if (isSuccess || isFailed) ButtonVariant.Primary else ButtonVariant.Secondary,
                     size = ButtonSize.Medium,
-                    title = "Новый перевод",
+                    title = "New Payment",
                     onClick = onStartNew,
                 )
             }

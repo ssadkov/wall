@@ -53,6 +53,8 @@ import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.balance.AttentionIconType
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewItem
 import io.horizontalsystems.walletkit.modules.balance.DeemedValue
@@ -60,6 +62,7 @@ import io.horizontalsystems.walletkit.modules.balance.LockedValue
 import io.horizontalsystems.walletkit.modules.balance.ReserveLockedValue
 import io.horizontalsystems.walletkit.modules.balance.ZcashLockedValue
 import io.horizontalsystems.walletkit.modules.balance.ui.BalanceActionButton
+import io.horizontalsystems.walletkit.modules.balance.ui.BalanceActionStyle
 import io.horizontalsystems.walletkit.modules.balance.ui.ZcashMigrationBottomSheet
 import io.horizontalsystems.walletkit.modules.coin.CoinPage
 import io.horizontalsystems.walletkit.modules.multiswap.SwapPage
@@ -315,6 +318,11 @@ fun TokenBalanceScreen(
                 )
             }
         }
+
+        ZerekContextAiOverlay(
+            screenContext = buildTokenScreenContext(uiState),
+            navigation = navigation,
+        )
     }
     bottomSheetContent?.let { lockedValue ->
         when (lockedValue) {
@@ -867,32 +875,15 @@ private fun ButtonsRow(
     onClickReceive: () -> Unit
 ) {
     BalanceButtonsGroup {
-        if (chartButtonEnabled) {
-            BalanceActionButton(
-                variant = ButtonVariant.Primary,
-                icon = R.drawable.chart_24,
-                title = stringResource(R.string.Coin_Chart),
-                modifier = Modifier.testTag(TestTags.TOKEN_CHART),
-                enabled = !viewItem.wallet.token.isCustom,
-                onClick = {
-                    val coinUid = viewItem.wallet.coin.uid
-                    val arguments = CoinPage.Input(coinUid)
-
-                    navigation.slideFromRight(CoinPage(arguments))
-
-                    stat(page = StatPage.TokenPage, event = StatEvent.OpenCoin(coinUid))
-                },
-            )
-        }
         BalanceActionButton(
-            variant = ButtonVariant.Secondary,
+            style = BalanceActionStyle.Gold,
             icon = R.drawable.arrow_m_down_24,
             title = stringResource(R.string.Balance_Receive),
             modifier = Modifier.testTag(TestTags.TOKEN_RECEIVE),
             onClick = onClickReceive,
         )
         BalanceActionButton(
-            variant = ButtonVariant.Secondary,
+            style = BalanceActionStyle.Dark,
             icon = R.drawable.arrow_m_up_24,
             title = stringResource(R.string.Balance_Send),
             modifier = Modifier.testTag(TestTags.TOKEN_SEND),
@@ -907,7 +898,7 @@ private fun ButtonsRow(
         )
         if (viewItem.swapVisible) {
             BalanceActionButton(
-                variant = ButtonVariant.Secondary,
+                style = BalanceActionStyle.Neutral,
                 icon = R.drawable.swap_e_24,
                 title = stringResource(R.string.Swap),
                 modifier = Modifier.testTag(TestTags.TOKEN_SWAP),
@@ -918,8 +909,75 @@ private fun ButtonsRow(
                 },
             )
         }
+        if (chartButtonEnabled) {
+            BalanceActionButton(
+                style = BalanceActionStyle.Neutral,
+                icon = R.drawable.chart_24,
+                title = stringResource(R.string.Coin_Chart),
+                modifier = Modifier.testTag(TestTags.TOKEN_CHART),
+                enabled = !viewItem.wallet.token.isCustom,
+                onClick = {
+                    val coinUid = viewItem.wallet.coin.uid
+                    val arguments = CoinPage.Input(coinUid)
+
+                    navigation.slideFromRight(CoinPage(arguments))
+
+                    stat(page = StatPage.TokenPage, event = StatEvent.OpenCoin(coinUid))
+                },
+            )
+        }
     }
 }
+
+private fun buildTokenScreenContext(uiState: TokenBalanceModule.TokenBalanceUiState): ZerekScreenContext {
+    val item = uiState.balanceViewItem
+    val coinCode = item?.wallet?.coin?.code ?: uiState.title
+    val coinName = item?.wallet?.coin?.name ?: uiState.title
+    val blockchain = item?.wallet?.token?.blockchain?.name.orEmpty()
+    val balanceHidden = item?.balanceHidden == true
+    val primary = if (balanceHidden) "hidden" else item?.primaryValue?.value.orEmpty()
+    val secondary = if (balanceHidden) "" else item?.secondaryValue?.value.orEmpty()
+    val txLines = formatTokenTxLines(uiState.transactions)
+
+    val summary = buildString {
+        appendLine("Token: $coinName ($coinCode) on $blockchain")
+        appendLine("Visible balance: $primary${if (secondary.isNotBlank()) " ($secondary)" else ""}")
+        appendLine("Sync status: ${if (item?.syncing == true) "syncing" else "synced"}")
+        if (item != null && item.lockedValues.isNotEmpty()) {
+            appendLine("Extra balance notes: ${item.lockedValues.size} locked/unshielded/pending items shown")
+        }
+        if (txLines.isEmpty()) {
+            appendLine("Recent transactions on screen: none yet.")
+        } else {
+            appendLine("Recent transactions visible on screen:")
+            txLines.forEach { appendLine(it) }
+        }
+        append("Actions available here: Receive, Send")
+        if (item?.swapVisible == true) append(", Swap")
+        append(".")
+    }
+
+    return ZerekScreenContext(
+        screenKey = "token_$coinCode",
+        screenTitle = "$coinName ($coinCode) Balance & History",
+        badgeText = if (secondary.isNotBlank()) "$coinCode · $secondary" else coinCode,
+        contextSummary = summary,
+    )
+}
+
+private fun formatTokenTxLines(
+    transactions: Map<String, List<TransactionViewItem>>?,
+): List<String> = transactions
+    ?.entries
+    ?.flatMap { (dateHeader, list) ->
+        list.map { tx ->
+            val amount = tx.primaryValue?.value.orEmpty()
+            val fiat = tx.secondaryValue?.value?.let { " ($it)" }.orEmpty()
+            "- [$dateHeader] ${tx.type}: $amount$fiat ${tx.subtitle}".trim()
+        }
+    }
+    ?.take(5)
+    .orEmpty()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview

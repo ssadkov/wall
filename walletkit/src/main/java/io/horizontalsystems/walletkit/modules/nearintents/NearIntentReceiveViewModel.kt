@@ -269,6 +269,50 @@ class NearIntentReceiveViewModel : ViewModelUiState<NearIntentReceiveUiState>() 
         emitState()
     }
 
+    fun applyPrefillAndAutoCreate(route: NearIntentRoute, amount: String?) {
+        pollingJob?.cancel()
+        activeOrder = null
+        quote = null
+        errorMessage = null
+        statusMessage = null
+        selectedRoute = route
+        userEditedRefund = false
+        refundAddressInput = ""
+        val cleanAmount = amount?.replace(',', '.')?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanAmount != null) {
+            amountInput = cleanAmount
+        }
+        emitState()
+
+        viewModelScope.launch {
+            val account = zcashWallet?.account ?: App.accountManager.activeAccount
+            if (account != null) {
+                val originChain = when (route.family) {
+                    DestinationFamily.SOLANA -> BlockchainType.Solana
+                    DestinationFamily.EVM -> BlockchainType.Ethereum
+                    DestinationFamily.NEAR -> BlockchainType.Near
+                }
+                val derived = try {
+                    ChainRegistry[originChain]?.swapDestinationAddress(account)
+                } catch (_: Throwable) {
+                    null
+                }
+                if (!userEditedRefund && !derived.isNullOrBlank()) {
+                    refundAddressInput = derived
+                    emitState()
+                }
+            }
+            if (
+                cleanAmount != null &&
+                zcashWallet != null &&
+                parseAmount() != null &&
+                NearIntentsCatalog.isValidRecipient(refundAddressInput, selectedRoute.family)
+            ) {
+                createDepositAddress()
+            }
+        }
+    }
+
     fun clearActiveOrder() {
         pollingJob?.cancel()
         activeOrder = null
@@ -326,7 +370,7 @@ class NearIntentReceiveViewModel : ViewModelUiState<NearIntentReceiveUiState>() 
         viewModelScope.launch {
             isCreatingDeposit = true
             errorMessage = null
-            statusMessage = "Создаём депозитный адрес в ${selectedRoute.chainName}…"
+            statusMessage = "Creating one-time ${selectedRoute.chainName} payment address…"
             emitState()
 
             try {
@@ -475,7 +519,7 @@ class NearIntentReceiveViewModel : ViewModelUiState<NearIntentReceiveUiState>() 
                     recentOrders = NearIntentOrderStore.upsert(App.preferences, current)
                         .filter { it.direction == "RECEIVE" }
                     statusMessage = when (status.status) {
-                        "REFUNDED" -> "Возврат отправителю${status.refundReason?.let { ": $it" } ?: ""}"
+                        "REFUNDED" -> "Refunded to sender${status.refundReason?.let { ": $it" } ?: ""}"
                         else -> receiveStatusDescription(
                             status.status,
                             current.chainName,
@@ -503,18 +547,18 @@ class NearIntentReceiveViewModel : ViewModelUiState<NearIntentReceiveUiState>() 
         expectedZec: String,
         deliveredToShielded: Boolean,
     ): String = when (status) {
-        "PENDING_DEPOSIT" -> "Ждём, пока отправитель переведёт средства в $chainName (газ платит отправитель)."
-        "KNOWN_DEPOSIT_TX" -> "Входящий платёж в $chainName обнаружен! Ждём финализации…"
-        "INCOMPLETE_DEPOSIT" -> "Получена неполная сумма на депозитный адрес."
-        "PROCESSING" -> "NEAR Intents меняет и отправляет ~$expectedZec ZEC в ваш кошелёк…"
+        "PENDING_DEPOSIT" -> "Waiting for sender to transfer funds on $chainName (sender pays gas)."
+        "KNOWN_DEPOSIT_TX" -> "Incoming $chainName payment detected! Waiting for finalization…"
+        "INCOMPLETE_DEPOSIT" -> "Incomplete amount received at the deposit address."
+        "PROCESSING" -> "NEAR Intents is swapping and delivering ~$expectedZec ZEC to your wallet…"
         "SUCCESS" -> if (deliveredToShielded) {
-            "ZEC зачислен прямо в ваш Shielded-кошелёк!"
+            "ZEC delivered straight to your Shielded wallet!"
         } else {
-            "ZEC доставлен на ваш t1-адрес. Нажмите «Shield ZEC», чтобы перевести в приватный пул."
+            "ZEC arrived on your t1 address. Tap \"Shield ZEC\" to move it into the private pool."
         }
-        "REFUNDED" -> "Платёж возвращён на адрес возврата в $chainName"
-        "FAILED" -> "Ошибка обработки платежа"
-        else -> "Статус: $status"
+        "REFUNDED" -> "Payment refunded to the $chainName refund address"
+        "FAILED" -> "Payment processing failed"
+        else -> "Status: $status"
     }
 
     private fun parseAmount(): BigDecimal? =

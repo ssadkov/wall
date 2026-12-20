@@ -71,6 +71,7 @@ data object ReceiveChooseCoinPage : HSPage() {
                 onSelectWallet(wallet, navigation)
             },
             onBackPress = { navigation.removeLastOrNull() },
+            navigation = navigation,
             header = {
                 Row(
                     modifier = Modifier

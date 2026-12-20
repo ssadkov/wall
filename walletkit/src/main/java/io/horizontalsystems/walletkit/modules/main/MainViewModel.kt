@@ -80,7 +80,6 @@ class MainViewModel(
     private val items: List<MainNavigation>
         get() = buildList {
             add(MainNavigation.Balance)
-            add(MainNavigation.Transactions)
             add(MainNavigation.Ai)
             add(MainNavigation.Settings)
         }

@@ -60,6 +60,8 @@ import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.shorten
 import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.managewallets.ManageWalletsPage
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
@@ -103,8 +105,23 @@ private fun NearIntentReceiveScreen(
         viewModel.syncNow()
     }
 
+    LaunchedEffect(Unit) {
+        val prefill = NearIntentReceivePrefill.consume() ?: return@LaunchedEffect
+        val route = resolveNearIntentReceiveRoute(
+            routes = uiState.routes,
+            networkHint = prefill.networkHint,
+            tokenSymbol = prefill.tokenSymbol,
+            textHint = prefill.textHint,
+        ) ?: uiState.selectedRoute
+        prefill.amount?.let { amt ->
+            amountSeed = amt
+            amountCounter++
+        }
+        viewModel.applyPrefillAndAutoCreate(route = route, amount = prefill.amount)
+    }
+
     LaunchedEffect(uiState.refundAddressInput) {
-        if (refundSeed == null && uiState.refundAddressInput.isNotBlank()) {
+        if (uiState.refundAddressInput.isNotBlank() && refundSeed != uiState.refundAddressInput) {
             refundSeed = uiState.refundAddressInput
             refundCounter++
         }
@@ -139,7 +156,7 @@ private fun NearIntentReceiveScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Ваш ZEC-кошелёк (получатель)",
+                        text = "Your ZEC Wallet (Recipient)",
                         style = ComposeAppTheme.typography.subheadSB,
                         color = ComposeAppTheme.colors.leah,
                     )
@@ -185,7 +202,7 @@ private fun NearIntentReceiveScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = "Поступило $unshieldedStr ZEC на t1-адрес. Переведите в Shielded для полной приватности.",
+                                text = "Received $unshieldedStr ZEC on your t1 address. Shield it for full privacy.",
                                 style = ComposeAppTheme.typography.caption,
                                 color = ComposeAppTheme.colors.leah,
                             )
@@ -331,7 +348,7 @@ private fun NearIntentReceiveScreen(
                     }
 
                     Text(
-                        text = "Адрес возврата в ${uiState.selectedRoute.chainName} (авто из вашего кошелька или адрес отправителя):",
+                        text = "${uiState.selectedRoute.chainName} refund address (auto-filled from your wallet or sender address):",
                         style = ComposeAppTheme.typography.micro,
                         color = ComposeAppTheme.colors.grey,
                     )
@@ -353,7 +370,7 @@ private fun NearIntentReceiveScreen(
                         modifier = Modifier.fillMaxWidth(),
                         variant = ButtonVariant.Secondary,
                         size = ButtonSize.Medium,
-                        title = if (uiState.isQuoting) "Расчёт курса…" else stringResource(R.string.NearIntents_ReceiveQuoteBtn),
+                        title = if (uiState.isQuoting) "Calculating quote…" else stringResource(R.string.NearIntents_ReceiveQuoteBtn),
                         enabled = !uiState.isQuoting && !uiState.isCreatingDeposit && uiState.hasZcashWallet,
                         onClick = { viewModel.requestDryQuote() },
                     )
@@ -388,17 +405,17 @@ private fun NearIntentReceiveScreen(
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        headline2_leah(text = "Расчёт получения ZEC")
-                        ReceiveQuoteRow("Отправитель шлёт", "${q.amountInToken.stripTrailingZeros().toPlainString()} ${q.route.tokenSymbol} (${q.route.chainName})")
+                        headline2_leah(text = "Estimated ZEC Payout")
+                        ReceiveQuoteRow("Sender pays", "${q.amountInToken.stripTrailingZeros().toPlainString()} ${q.route.tokenSymbol} (${q.route.chainName})")
                         ReceiveQuoteRow(
-                            "Вы получите",
+                            "You receive",
                             "~${q.amountOutZecFormatted} ZEC" + (outKzt?.let { " (≈ $it)" } ?: ""),
                         )
-                        ReceiveQuoteRow("Минимум (FLEX)", "${q.minAmountOutZecFormatted} ZEC")
-                        ReceiveQuoteRow("Куда придёт ZEC", if (q.deliveredToShielded) "Shielded (u1...)" else "Transparent (t1...)")
-                        ReceiveQuoteRow("Время", "~${(q.timeEstimateSeconds / 60).coerceAtLeast(1)} мин")
+                        ReceiveQuoteRow("Minimum (FLEX)", "${q.minAmountOutZecFormatted} ZEC")
+                        ReceiveQuoteRow("Delivery", if (q.deliveredToShielded) "Shielded (u1...)" else "Transparent (t1...)")
+                        ReceiveQuoteRow("Est. time", "~${(q.timeEstimateSeconds / 60).coerceAtLeast(1)} min")
                         Text(
-                            text = "Газ платит отправитель в сети ${q.route.chainName} — вам SOL/ETH на газ не нужны.",
+                            text = "Sender covers ${q.route.chainName} gas fees — you need 0 SOL/ETH.",
                             style = ComposeAppTheme.typography.caption,
                             color = ComposeAppTheme.colors.remus,
                         )
@@ -489,8 +506,25 @@ private fun NearIntentReceiveScreen(
                 }
             }
 
-            VSpacer(height = 20.dp)
+            VSpacer(height = 72.dp)
         }
+
+        ZerekContextAiOverlay(
+            screenContext = ZerekScreenContext(
+                screenKey = "near_intent_receive",
+                screenTitle = "Receive as ZEC from Any Chain",
+                badgeText = "${uiState.selectedRoute.chainName} → ZEC",
+                contextSummary = buildString {
+                    appendLine("Screen: Receive ${uiState.selectedRoute.tokenSymbol} from ${uiState.selectedRoute.chainName} directly into Shielded ZEC via NEAR Intents.")
+                    appendLine("Sender pays their own network gas — the user needs 0 SOL/ETH.")
+                    if (uiState.amountInput.isNotBlank()) appendLine("Requested amount: ${uiState.amountInput} ${uiState.selectedRoute.tokenSymbol}")
+                    uiState.activeOrder?.let { order ->
+                        appendLine("Active deposit address created: ${order.depositAddress} (status: ${order.lastStatus}).")
+                    }
+                },
+            ),
+            navigation = navigation,
+        )
     }
 }
 
@@ -534,12 +568,12 @@ private fun ActiveReceiveCard(
     ) {
         Text(
             text = when {
-                isCreating -> "Создаём одноразовый адрес…"
-                isSuccess -> "ZEC получен!"
-                status == "PROCESSING" -> "Обмен в NEAR Intents → ZEC…"
-                status == "KNOWN_DEPOSIT_TX" -> "Платёж обнаружен, ждём подтверждений…"
-                isFailed -> "Платёж отменён / возвращён"
-                else -> "Отправьте ${order?.expectedOut ?: ""} ${order?.tokenSymbol ?: ""} (${order?.chainName ?: ""})"
+                isCreating -> "Creating one-time payment address…"
+                isSuccess -> "ZEC Received!"
+                status == "PROCESSING" -> "Swapping via NEAR Intents → ZEC…"
+                status == "KNOWN_DEPOSIT_TX" -> "Payment detected, awaiting confirmation…"
+                isFailed -> "Payment cancelled / refunded"
+                else -> "Send ${order?.expectedOut ?: ""} ${order?.tokenSymbol ?: ""} (${order?.chainName ?: ""})"
             },
             style = ComposeAppTheme.typography.headline2,
             color = accent,
@@ -547,7 +581,7 @@ private fun ActiveReceiveCard(
 
         if (order != null) {
             Text(
-                text = "Вы получите ≈ ${order.amountZec} ZEC (${if (order.deliveredToShielded) "Shielded" else "Transparent t1"})",
+                text = "You will receive ≈ ${order.amountZec} ZEC (${if (order.deliveredToShielded) "Shielded" else "Transparent t1"})",
                 style = ComposeAppTheme.typography.subheadSB,
                 color = ComposeAppTheme.colors.leah,
             )
@@ -587,7 +621,7 @@ private fun ActiveReceiveCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "Одноразовый адрес для оплаты в ${order.chainName} (нажмите, чтобы скопировать):",
+                        text = "One-time ${order.chainName} deposit address (tap to copy):",
                         style = ComposeAppTheme.typography.micro,
                         color = ComposeAppTheme.colors.grey,
                     )
@@ -637,7 +671,7 @@ private fun ActiveReceiveCard(
                 modifier = Modifier.fillMaxWidth(),
                 variant = ButtonVariant.Primary,
                 size = ButtonSize.Medium,
-                title = "Shield ZEC (скрыть в приватный пул)",
+                title = "Shield ZEC (move to private pool)",
                 onClick = onShieldNow,
             )
         }
@@ -682,7 +716,7 @@ private fun ActiveReceiveCard(
                     modifier = Modifier.weight(1f),
                     variant = if (isSuccess || isFailed) ButtonVariant.Primary else ButtonVariant.Secondary,
                     size = ButtonSize.Medium,
-                    title = "Новый запрос",
+                    title = "New Request",
                     onClick = onStartNew,
                 )
             }

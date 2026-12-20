@@ -52,6 +52,8 @@ import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.stats.statTab
 import io.horizontalsystems.walletkit.entities.ViewState
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.balance.BalanceAccountsViewModel
 import io.horizontalsystems.walletkit.modules.balance.BalanceModule
 import io.horizontalsystems.walletkit.modules.balance.BalanceScreenState
@@ -109,6 +111,7 @@ fun TransactionsScreen(
                     title = TranslatableString.ResString(R.string.Transactions_Filter),
                     icon = R.drawable.manage_24,
                     showAlertDot = showFilterAlertDot,
+                    showLabel = true,
                     testTag = TestTags.TX_FILTER,
                     onClick = {
                         navigation.slideFromRight(TransactionsFilterPage)
@@ -173,7 +176,43 @@ fun TransactionsScreen(
                 }
             }
         }
+
+        ZerekContextAiOverlay(
+            screenContext = buildTransactionsScreenContext(uiState),
+            navigation = navigation,
+        )
     }
+}
+
+private fun buildTransactionsScreenContext(uiState: TransactionsUiState): ZerekScreenContext {
+    val txLines = uiState.transactions
+        ?.entries
+        ?.flatMap { (dateHeader, items) ->
+            items.map { tx ->
+                val amount = tx.primaryValue?.value.orEmpty()
+                val fiat = tx.secondaryValue?.value?.let { " ($it)" }.orEmpty()
+                "- [$dateHeader] ${tx.type}: $amount$fiat ${tx.subtitle}".trim()
+            }
+        }
+        ?.take(6)
+        .orEmpty()
+
+    val summary = buildString {
+        appendLine("Active tab: ${uiState.tab.name}")
+        if (txLines.isEmpty()) {
+            appendLine("Visible transactions: none yet.")
+        } else {
+            appendLine("Latest visible transactions:")
+            txLines.forEach { appendLine(it) }
+        }
+        append("User can tap any transaction row to inspect full details, or tap Filter in the top right.")
+    }
+    return ZerekScreenContext(
+        screenKey = "transactions_${uiState.tab.name}",
+        screenTitle = "Transaction History (${uiState.tab.name})",
+        badgeText = "History · ${txLines.size} shown",
+        contextSummary = summary,
+    )
 }
 
 /** One tab's list, or what stands in for an empty one. */

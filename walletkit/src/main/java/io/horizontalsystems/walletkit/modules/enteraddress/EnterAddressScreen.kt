@@ -36,6 +36,8 @@ import io.horizontalsystems.walletkit.entities.Address
 import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.walletkit.modules.address.AddressParserModule
 import io.horizontalsystems.walletkit.modules.address.AddressParserViewModel
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.contacts.ContactPage
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.send.address.AddressValidationError
@@ -162,6 +164,26 @@ fun EnterAddressScreen(
                 }
             }
         }
+
+        ZerekContextAiOverlay(
+            screenContext = ZerekScreenContext(
+                screenKey = "enter_address_${token.coin.code}",
+                screenTitle = "$title (${token.coin.code})",
+                badgeText = "${token.coin.code} · ${token.blockchain.name}",
+                contextSummary = buildString {
+                    appendLine("Screen: $title for sending ${token.coin.name} (${token.coin.code}) on ${token.blockchain.name}.")
+                    if (uiState.value.isNotBlank()) {
+                        appendLine("Currently typed/pasted recipient address: ${uiState.value}")
+                    } else {
+                        appendLine("Recipient address field is currently empty.")
+                    }
+                    appendLine("Address valid to proceed: ${uiState.canBeSendToAddress}.")
+                    append("User can paste an address, scan a QR code, or pick a saved contact, then tap Next. Remind them to verify network & address before sending.")
+                },
+            ),
+            navigation = navigation,
+            fabBottomPadding = 88.dp,
+        )
     }
 }
 

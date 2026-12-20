@@ -3,10 +3,12 @@ package io.horizontalsystems.designkit.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
@@ -37,40 +39,47 @@ class Typography internal constructor(
 
 
     constructor(
-        defaultFontFamily: FontFamily = manropeFont,
+        defaultFontFamily: FontFamily = zerekInterFont,
         title: TextStyle = TextStyle(
-            fontWeight = FontWeight.Medium,
+            fontFamily = zerekSpaceGroteskFont,
+            fontWeight = FontWeight.Bold,
             fontSize = 42.sp,
             letterSpacing = 0.sp,
         ),
         title1: TextStyle = TextStyle(
-            fontWeight = FontWeight.SemiBold,
+            fontFamily = zerekSpaceGroteskFont,
+            fontWeight = FontWeight.Bold,
             fontSize = 38.sp,
             letterSpacing = 0.sp,
         ),
         title2М: TextStyle = TextStyle(
-            fontWeight = FontWeight.Medium,
+            fontFamily = zerekSpaceGroteskFont,
+            fontWeight = FontWeight.Bold,
             fontSize = 36.sp,
             letterSpacing = 0.sp,
         ),
         title2R: TextStyle = TextStyle(
+            fontFamily = zerekSpaceGroteskFont,
             fontWeight = FontWeight.Normal,
             fontSize = 36.sp,
             letterSpacing = 0.sp,
         ),
         title3: TextStyle = TextStyle(
-            fontWeight = FontWeight.SemiBold,
+            fontFamily = zerekSpaceGroteskFont,
+            fontWeight = FontWeight.Bold,
             fontSize = 24.sp,
             letterSpacing = 0.sp,
         ),
         headline1: TextStyle = TextStyle(
-            fontWeight = FontWeight.SemiBold,
+            fontFamily = zerekSpaceGroteskFont,
+            fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             letterSpacing = 0.sp,
         ),
         headline2: TextStyle = TextStyle(
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
+            fontFamily = zerekSpaceGroteskFont,
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
             letterSpacing = 0.sp,
         ),
         headlineB: TextStyle = TextStyle(
@@ -170,6 +179,25 @@ private fun TextStyle.withFontFamily(default: FontFamily): TextStyle {
 }
 
 internal val LocalTypography = staticCompositionLocalOf { Typography() }
+
+@OptIn(ExperimentalTextApi::class)
+val zerekInterFont = FontFamily(
+    Font(R.font.zerek_inter, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.zerek_inter, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.zerek_inter, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.zerek_inter, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+)
+
+@OptIn(ExperimentalTextApi::class)
+val zerekSpaceGroteskFont = FontFamily(
+    Font(R.font.zerek_space_grotesk, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.zerek_space_grotesk, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.zerek_space_grotesk, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+)
+
+val zerekMonoFont = FontFamily(
+    Font(R.font.zerek_jetbrains_mono),
+)
 
 val manropeFont = FontFamily(
     Font(R.font.manrope_regular),

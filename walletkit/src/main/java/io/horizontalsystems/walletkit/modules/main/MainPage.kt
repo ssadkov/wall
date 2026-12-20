@@ -6,6 +6,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -23,17 +24,20 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -50,6 +54,7 @@ import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.stats.statTab
 import io.horizontalsystems.walletkit.modules.ai.AiAssistantScreen
+import io.horizontalsystems.walletkit.modules.ai.ZerekMark
 import io.horizontalsystems.walletkit.modules.balance.ui.BalanceScreen
 import io.horizontalsystems.walletkit.modules.main.MainModule.MainNavigation
 import io.horizontalsystems.walletkit.modules.market.MarketScreen
@@ -128,14 +133,18 @@ private fun MainScreen(
     }
 
     val uiState = viewModel.uiState
-    val navigationBarHeight = 56.dp
+    val navigationBarHeight = 64.dp
+    val appColors = ComposeAppTheme.colors
+    val navigationSurface = appColors.lawrence
+    val navigationSelected = appColors.jacob
+    val navigationUnselected = appColors.andy
 
     Scaffold(
-        containerColor = ComposeAppTheme.colors.tyler,
+        containerColor = appColors.tyler,
         bottomBar = {
             Column(
                 modifier = Modifier
-                    .background(ComposeAppTheme.colors.blade)
+                    .background(navigationSurface)
                     .windowInsetsPadding(WindowInsets.navigationBars)
             ) {
                 if (uiState.torEnabled) {
@@ -143,7 +152,7 @@ private fun MainScreen(
                 }
                 NavigationBar(
                     modifier = Modifier.height(navigationBarHeight),
-                    containerColor = ComposeAppTheme.colors.blade,
+                    containerColor = navigationSurface,
                 ) {
                     uiState.mainNavItems.forEach { destination ->
                         HsNavigationBarItem(
@@ -167,20 +176,48 @@ private fun MainScreen(
                             } else null,
                             enabled = destination.enabled,
                             colors = HsNavigationBarItemDefaults.colors(
-                                selectedIconColor = ComposeAppTheme.colors.orange,
-                                unselectedIconColor = ComposeAppTheme.colors.grey,
+                                selectedIconColor = navigationSelected,
+                                unselectedIconColor = navigationUnselected,
                                 indicatorColor = ComposeAppTheme.colors.transparent,
-                                selectedTextColor = ComposeAppTheme.colors.orange,
-                                unselectedTextColor = ComposeAppTheme.colors.grey,
+                                selectedTextColor = navigationSelected,
+                                unselectedTextColor = navigationUnselected,
                             ),
                             icon = {
                                 BadgedIcon(destination.badge) {
-                                    Icon(
-                                        painter = painterResource(destination.mainNavItem.iconRes),
-                                        contentDescription = stringResource(destination.mainNavItem.titleRes)
-                                    )
+                                    if (destination.mainNavItem == MainNavigation.Ai) {
+                                        ZerekMark(
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .then(
+                                                    if (destination.selected) {
+                                                        Modifier.border(
+                                                            1.2.dp,
+                                                            navigationSelected,
+                                                            RoundedCornerShape(6.dp)
+                                                        )
+                                                    } else {
+                                                        Modifier.alpha(0.75f)
+                                                    }
+                                                ),
+                                            cornerRadius = 6.dp,
+                                        )
+                                    } else {
+                                        Icon(
+                                            painter = painterResource(destination.mainNavItem.iconRes),
+                                            contentDescription = stringResource(destination.mainNavItem.titleRes)
+                                        )
+                                    }
                                 }
                             },
+                            label = {
+                                Text(
+                                    text = stringResource(destination.mainNavItem.titleRes),
+                                    style = ComposeAppTheme.typography.microSB,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            alwaysShowLabel = true,
                         )
                     }
                 }

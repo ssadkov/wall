@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.designkit.theme.ComposeAppTheme
 import io.horizontalsystems.walletkit.R
@@ -22,6 +23,8 @@ import io.horizontalsystems.walletkit.core.stats.StatEntity
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.createaccount.CreateAccountSheet
 import io.horizontalsystems.walletkit.modules.importwallet.ImportWalletSheet
 import io.horizontalsystems.walletkit.modules.manageaccount.ManageAccountPage
@@ -173,8 +176,42 @@ fun ManageAccountsScreen(navigation: HSNavigation, mode: ManageAccountsModule.Mo
                     viewModel.updateFilter(query)
                 },
             )
+
+            ZerekContextAiOverlay(
+                screenContext = remember(viewItems) {
+                    buildManageAccountsAiContext(viewItems)
+                },
+                navigation = navigation,
+                fabBottomPadding = 76.dp,
+            )
         }
     }
+}
+
+private fun buildManageAccountsAiContext(
+    viewItems: Pair<List<AccountViewItem>, List<AccountViewItem>>?,
+): ZerekScreenContext {
+    val regular = viewItems?.first.orEmpty()
+    val watch = viewItems?.second.orEmpty()
+    val summary = buildString {
+        appendLine("Wallets list (${regular.size} regular, ${watch.size} watch-only):")
+        regular.take(8).forEach { acc ->
+            val tag = if (acc.selected) " [ACTIVE]" else ""
+            val backup = if (acc.backupRequired) " [backup recommended]" else ""
+            appendLine("- ${acc.title} (${acc.subtitle})$tag$backup")
+        }
+        watch.take(5).forEach { acc ->
+            val tag = if (acc.selected) " [ACTIVE]" else ""
+            appendLine("- Watch: ${acc.title} (${acc.subtitle})$tag")
+        }
+        append("User can switch wallets, tap the edit icon for backup/keys, or tap '+' top-right to create/import a wallet.")
+    }
+    return ZerekScreenContext(
+        screenKey = "manage_accounts",
+        screenTitle = "Wallets List",
+        badgeText = "Wallets · ${regular.size + watch.size}",
+        contextSummary = summary,
+    )
 }
 
 @Composable

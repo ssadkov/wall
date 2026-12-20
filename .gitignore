@@ -19,3 +19,7 @@ maestro/.env.e2e
 
 # Shared Maestro flows fetched from appkb (maestro/scripts/fetch-flows.sh)
 maestro/appkb/
+
+# Local Node dependencies for helper bundles
+node_modules/
+

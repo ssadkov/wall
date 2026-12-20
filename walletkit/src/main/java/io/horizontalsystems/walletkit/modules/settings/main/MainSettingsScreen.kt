@@ -64,6 +64,8 @@ import io.horizontalsystems.walletkit.modules.settings.labs.UnstoppableLabsPage
 import io.horizontalsystems.walletkit.modules.settings.privacy.PrivacySettingsPage
 import io.horizontalsystems.walletkit.modules.settings.security.SecuritySettingsPage
 import io.horizontalsystems.walletkit.modules.settings.subscription.SubscriptionPage
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.walletconnect.WCAccountTypeNotSupportedSheet
 import io.horizontalsystems.walletkit.modules.walletconnect.WCErrorNoAccountSheet
 import io.horizontalsystems.walletkit.modules.walletconnect.WCManager
@@ -98,7 +100,7 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(top = 16.dp, bottom = 36.dp),
+                .padding(top = 16.dp, bottom = 84.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SettingSections(
@@ -107,6 +109,20 @@ fun SettingsScreen(
             )
             SettingsFooter(viewModel.appVersion)
         }
+
+        ZerekContextAiOverlay(
+            screenContext = ZerekScreenContext(
+                screenKey = "settings",
+                screenTitle = "Wallet Settings",
+                badgeText = "Settings",
+                contextSummary = "User is on the Settings screen. Available sections: " +
+                    "Wallets (manage/switch/create accounts), Security (PIN, biometrics, phishing check), " +
+                    "Privacy (Tor, hide balances), Appearance (language, currency, dark/light theme), " +
+                    "Blockchain Settings (RPC/nodes), dApp Connection, Backup (recovery phrase), Contacts, About App.",
+            ),
+            navigation = navigation,
+            useBottomEdgeSpace = false,
+        )
     }
 }
 

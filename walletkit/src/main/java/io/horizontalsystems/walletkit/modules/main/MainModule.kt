@@ -108,7 +108,7 @@ object MainModule {
 
     enum class MainNavigation(val iconRes: Int, val titleRes: Int) {
         Market(R.drawable.market_filled_24, R.string.Market_Title),
-        Balance(R.drawable.wallet_filled_24, R.string.Balance_Title),
+        Balance(R.drawable.wallet_filled_24, R.string.Nav_Tab_Wallet),
         Transactions(R.drawable.transaction_filled_24, R.string.Activity_Title),
         Ai(R.drawable.polistar_24, R.string.Ai_Tab_Title),
         Swap(R.drawable.swap_filled_24, R.string.Swap),

@@ -51,6 +51,8 @@ import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.basecurrency.BaseCurrencySettingsPage
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
@@ -319,6 +321,16 @@ fun AppearanceScreen(navigation: HSNavigation) {
                 )
             }
         }
+        ZerekContextAiOverlay(
+            screenContext = ZerekScreenContext(
+                screenKey = "settings_appearance",
+                screenTitle = "Appearance Settings",
+                badgeText = "Appearance",
+                contextSummary = "User can change theme (Light/Dark/System), app language, base fiat currency, " +
+                    "app icon, balance display mode, and price change interval.",
+            ),
+            navigation = navigation,
+        )
     }
 }
 

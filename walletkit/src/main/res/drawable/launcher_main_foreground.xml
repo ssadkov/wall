@@ -3,16 +3,52 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <!-- The mark is drawn on the design's 120 unit square: 68 wide with 26
-       around it. A launcher shows the middle 72 dp of this 108 dp canvas, so
-       the square is scaled onto those 72 dp to keep that padding. -->
+  <!-- Zerek viewfinder brackets and compass needle in the 72 dp adaptive-icon safe zone. -->
   <group
-      android:scaleX="0.6"
-      android:scaleY="0.6"
       android:translateX="18"
-      android:translateY="18">
+      android:translateY="18"
+      android:scaleX="0.72"
+      android:scaleY="0.72">
     <path
-        android:pathData="M48.666 82.666H37.335V26H26.001V82.666H26L37.334 94H82.666L94 82.666V26H48.666V82.666Z"
-        android:fillColor="#FE4A11"/>
+        android:pathData="M19,36V27Q19,19 27,19H36"
+        android:strokeColor="#D4A024"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M64,19H73Q81,19 81,27V36"
+        android:strokeColor="#D4A024"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M81,64V73Q81,81 73,81H64"
+        android:strokeColor="#D4A024"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M36,81H27Q19,81 19,73V64"
+        android:strokeColor="#D4A024"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M27,73L43,43L50,50Z"
+        android:fillColor="#D4A024" />
+    <path
+        android:pathData="M43,43L73,27L50,50Z"
+        android:fillColor="#E7B84E" />
+    <path
+        android:pathData="M50,50L73,27L57,57Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M27,73L50,50L57,57Z"
+        android:fillColor="#B8861A" />
+    <path
+        android:pathData="M50,44A6,6 0 1,0 50,56A6,6 0 1,0 50,44Z"
+        android:fillColor="#0A0C10"
+        android:strokeColor="#F5F2E9"
+        android:strokeWidth="2.6" />
   </group>
 </vector>

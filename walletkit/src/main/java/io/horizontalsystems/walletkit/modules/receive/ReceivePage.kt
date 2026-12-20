@@ -129,6 +129,7 @@ fun ReceiveScreen(
             null
         } else {
             { navigation.removeLastUntil(receiveEntryPointDestId, true) }
-        }
+        },
+        navigation = navigation,
     )
 }

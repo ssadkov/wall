@@ -15,6 +15,8 @@ import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.coin.CoinPage
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
@@ -79,7 +81,45 @@ fun TransactionInfoScreen(
         )
     ) {
         TransactionInfo(viewModel, navigation)
+
+        ZerekContextAiOverlay(
+            screenContext = buildTransactionInfoContext(transactionRecord, viewModel.viewItems),
+            navigation = navigation,
+        )
     }
+}
+
+private fun buildTransactionInfoContext(
+    record: TransactionRecord,
+    sections: List<List<TransactionInfoViewItem>>,
+): ZerekScreenContext {
+    val lines = sections.flatten().mapNotNull(::describeTxInfoItem).take(12)
+    val summary = buildString {
+        appendLine("Transaction details screen for blockchain: ${record.blockchainType.uid}.")
+        if (lines.isNotEmpty()) {
+            appendLine("Visible receipt fields:")
+            lines.forEach { appendLine("- $it") }
+        }
+        append("Explain in plain language what happened in this transaction, whether it is confirmed/pending/private, and what the addresses or fees mean.")
+    }
+    return ZerekScreenContext(
+        screenKey = "tx_info_${record.uid}",
+        screenTitle = "Transaction Details",
+        badgeText = "Receipt · ${record.blockchainType.uid.uppercase()}",
+        contextSummary = summary,
+    )
+}
+
+private fun describeTxInfoItem(item: TransactionInfoViewItem): String? = when (item) {
+    is TransactionInfoViewItem.Transaction -> "${item.leftValue}: ${item.rightValue}"
+    is TransactionInfoViewItem.Amount -> "${item.amountType.name}: ${item.coinValue.value} (${item.fiatValue.value})"
+    is TransactionInfoViewItem.Value -> "${item.title}: ${item.value}"
+    is TransactionInfoViewItem.Address -> "${item.title}: ${item.value}"
+    is TransactionInfoViewItem.TransactionHash -> "Hash: ${item.transactionHash}"
+    is TransactionInfoViewItem.Status -> "Status: ${item.status::class.simpleName}"
+    is TransactionInfoViewItem.WarningMessage -> "Warning: ${item.message}"
+    is TransactionInfoViewItem.Description -> "Note: ${item.text}"
+    else -> null
 }
 
 @Composable
@@ -89,7 +129,7 @@ fun TransactionInfo(
 ) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)
+        contentPadding = PaddingValues(top = 12.dp, bottom = 84.dp)
     ) {
         items(viewModel.viewItems) { section ->
             TransactionInfoSection(section, navigation, viewModel::getRawTransaction)

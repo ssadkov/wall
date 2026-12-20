@@ -28,6 +28,9 @@ import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
+import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.modules.receive.viewmodels.CoinForReceiveType
 import io.horizontalsystems.walletkit.modules.receive.viewmodels.ReceiveTokenSelectViewModel
@@ -55,6 +58,7 @@ fun ReceiveTokenSelectScreen(
     onCoinClick: (Wallet) -> Unit,
     onBackPress: () -> Unit,
     header: (@Composable () -> Unit)? = null,
+    navigation: HSNavigation? = null,
 ) {
     val viewModel = viewModel<ReceiveTokenSelectViewModel>(
         factory = ReceiveTokenSelectViewModel.Factory(activeAccount)
@@ -143,6 +147,19 @@ fun ReceiveTokenSelectScreen(
                 )
             }
         }
+
+        ZerekContextAiOverlay(
+            screenContext = ZerekScreenContext(
+                screenKey = "receive_select_coin",
+                screenTitle = "Choose Coin to Receive",
+                badgeText = "Receive",
+                contextSummary = "User is choosing which cryptocurrency to receive. " +
+                    "Top option lets them receive USDC/SOL/EVM from another chain directly into Shielded ZEC via NEAR Intents with zero gas needed. " +
+                    "Or they can pick any coin below (such as ZEC, BTC, ETH, SOL) to get a receive address and QR code.",
+            ),
+            navigation = navigation,
+            fabBottomPadding = 84.dp,
+        )
     }
 }
 

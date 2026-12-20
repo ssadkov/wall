@@ -3,14 +3,63 @@
     android:height="288dp"
     android:viewportWidth="288"
     android:viewportHeight="288">
-  <!-- The mark is 64 dp wide, as the design's launch screen draws it, in the
-       middle of the 288 dp canvas a splash screen icon is given. The welcome
-       screen draws this file at the same size, so the two stay in step. -->
+  <!-- Zerek brand mark centered inside Android 12+ splash safe zone (192 dp circle).
+       WelcomeScreen draws this same drawable at 288 dp so the handoff is seamless. -->
   <group
-      android:translateX="78"
-      android:translateY="78">
+      android:translateX="84"
+      android:translateY="84"
+      android:scaleX="1.2"
+      android:scaleY="1.2">
+    <!-- Obsidian charcoal squircle with subtle gold rim -->
     <path
-        android:pathData="M55.333 87.333H44.668V34H34.001V87.333H34L44.667 98H87.333L98 87.333V34H55.333V87.333Z"
-        android:fillColor="#FE4A11"/>
+        android:pathData="M26,4H74C86.15,4 96,13.85 96,26V74C96,86.15 86.15,96 74,96H26C13.85,96 4,86.15 4,74V26C4,13.85 13.85,4 26,4Z"
+        android:fillColor="#14181F"
+        android:strokeColor="#D4A024"
+        android:strokeWidth="1.8"
+        android:strokeAlpha="0.6" />
+    <!-- Four Mustard Gold viewfinder corner brackets -->
+    <path
+        android:pathData="M19,36V27Q19,19 27,19H36"
+        android:strokeColor="#D4A024"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M64,19H73Q81,19 81,27V36"
+        android:strokeColor="#D4A024"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M81,64V73Q81,81 73,81H64"
+        android:strokeColor="#D4A024"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M36,81H27Q19,81 19,73V64"
+        android:strokeColor="#D4A024"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Compass needle: gold + white facets -->
+    <path
+        android:pathData="M27,73L43,43L50,50Z"
+        android:fillColor="#D4A024" />
+    <path
+        android:pathData="M43,43L73,27L50,50Z"
+        android:fillColor="#E7B84E" />
+    <path
+        android:pathData="M50,50L73,27L57,57Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M27,73L50,50L57,57Z"
+        android:fillColor="#B8861A" />
+    <!-- Center hub -->
+    <path
+        android:pathData="M50,44A6,6 0 1,0 50,56A6,6 0 1,0 50,44Z"
+        android:fillColor="#0A0C10"
+        android:strokeColor="#F5F2E9"
+        android:strokeWidth="2.4" />
   </group>
 </vector>

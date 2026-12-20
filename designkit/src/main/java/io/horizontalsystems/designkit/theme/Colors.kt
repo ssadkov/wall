@@ -21,6 +21,8 @@ class Colors(
     ocean: Color,
     abraham: Color,
     tone: Color,
+    primaryButtonBackground: Color = ZerekGold,
+    primaryButtonText: Color = ZerekObsidian,
 ) {
 
     //base colors
@@ -76,6 +78,10 @@ class Colors(
         private set
     var tone by mutableStateOf(tone)
         private set
+    var primaryButtonBackground by mutableStateOf(primaryButtonBackground)
+        private set
+    var primaryButtonText by mutableStateOf(primaryButtonText)
+        private set
 
     fun update(other: Colors) {
         jacob = other.jacob
@@ -91,6 +97,8 @@ class Colors(
         ocean = other.ocean
         abraham = other.abraham
         tone = other.tone
+        primaryButtonBackground = other.primaryButtonBackground
+        primaryButtonText = other.primaryButtonText
     }
 
     fun copy(): Colors = Colors(
@@ -107,5 +115,7 @@ class Colors(
         ocean = ocean,
         abraham = abraham,
         tone = tone,
+        primaryButtonBackground = primaryButtonBackground,
+        primaryButtonText = primaryButtonText,
     )
 }

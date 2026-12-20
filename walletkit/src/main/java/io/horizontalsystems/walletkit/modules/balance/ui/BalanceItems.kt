@@ -11,13 +11,16 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -53,7 +57,6 @@ import io.horizontalsystems.designkit.components.ButtonStyle
 import io.horizontalsystems.designkit.components.ButtonVariant
 import io.horizontalsystems.designkit.components.HSAmountText
 import io.horizontalsystems.designkit.components.HSButton
-import io.horizontalsystems.designkit.components.HSIconButton
 import io.horizontalsystems.designkit.components.HSLoader
 import io.horizontalsystems.designkit.theme.ComposeAppTheme
 import io.horizontalsystems.walletkit.R
@@ -63,6 +66,9 @@ import io.horizontalsystems.walletkit.core.shorten
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekMark
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.balance.AccountViewItem
@@ -276,21 +282,7 @@ fun BalanceItems(
                         if (uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount) {
                             BalanceButtonsGroup {
                                 BalanceActionButton(
-                                    variant = ButtonVariant.Primary,
-                                    icon = R.drawable.arrow_m_up_24,
-                                    title = stringResource(R.string.Balance_Send),
-                                    modifier = Modifier.testTag(TestTags.BALANCE_SEND),
-                                    onClick = {
-                                        navigation.slideFromRight(SendTokenSelectPage())
-
-                                        stat(
-                                            page = StatPage.Balance,
-                                            event = StatEvent.Open(StatPage.SendTokenList)
-                                        )
-                                    }
-                                )
-                                BalanceActionButton(
-                                    variant = ButtonVariant.Secondary,
+                                    style = BalanceActionStyle.Gold,
                                     icon = R.drawable.arrow_m_down_24,
                                     title = stringResource(R.string.Balance_Receive),
                                     modifier = Modifier.testTag(TestTags.BALANCE_RECEIVE),
@@ -305,19 +297,34 @@ fun BalanceItems(
                                     }
                                 )
                                 BalanceActionButton(
-                                    variant = ButtonVariant.Secondary,
-                                    icon = R.drawable.scan_24,
-                                    title = stringResource(R.string.Button_ScanQr),
-                                    modifier = Modifier.testTag(TestTags.BALANCE_SCAN),
-                                    onClick = onScanClick
+                                    style = BalanceActionStyle.Dark,
+                                    icon = R.drawable.arrow_m_up_24,
+                                    title = stringResource(R.string.Balance_Send),
+                                    modifier = Modifier.testTag(TestTags.BALANCE_SEND),
+                                    onClick = {
+                                        navigation.slideFromRight(SendTokenSelectPage())
+
+                                        stat(
+                                            page = StatPage.Balance,
+                                            event = StatEvent.Open(StatPage.SendTokenList)
+                                        )
+                                    }
                                 )
                                 BalanceActionButton(
-                                    variant = ButtonVariant.Secondary,
-                                    icon = R.drawable.polistar_24,
-                                    title = stringResource(R.string.Balance_AskAi),
+                                    style = BalanceActionStyle.AiBrand,
+                                    icon = null,
+                                    title = stringResource(R.string.Balance_AiChat),
+                                    modifier = Modifier.testTag(TestTags.BALANCE_ASK_AI),
                                     onClick = {
                                         mainViewModel.onSelect(MainModule.MainNavigation.Ai)
                                     }
+                                )
+                                BalanceActionButton(
+                                    style = BalanceActionStyle.Neutral,
+                                    icon = R.drawable.scan_24,
+                                    title = stringResource(R.string.Balance_Scan),
+                                    modifier = Modifier.testTag(TestTags.BALANCE_SCAN),
+                                    onClick = onScanClick
                                 )
                             }
                         }
@@ -448,6 +455,19 @@ fun BalanceItems(
                 onClick = openCoinManager
             )
         }
+
+        ZerekContextAiOverlay(
+            screenContext = remember(
+                accountViewItem.id,
+                uiState.totalUiState,
+                uiState.balanceHidden,
+                balanceViewItems,
+            ) {
+                ZerekBalanceAiContext.build(accountViewItem, uiState, balanceViewItems)
+            },
+            navigation = navigation,
+            useBottomEdgeSpace = false,
+        )
     }
     uiState.openSend?.let { openSend ->
         navigation.slideFromRight(
@@ -460,6 +480,40 @@ fun BalanceItems(
             ))
         )
         viewModel.onSendOpened()
+    }
+}
+
+private object ZerekBalanceAiContext {
+    fun build(
+        accountViewItem: AccountViewItem,
+        uiState: BalanceUiState,
+        balanceViewItems: List<BalanceViewItem2>,
+    ): ZerekScreenContext {
+        val totalPrimary = if (uiState.balanceHidden) "hidden" else uiState.totalUiState.primaryAmountStr
+        val totalSecondary = if (uiState.balanceHidden) "" else uiState.totalUiState.secondaryAmountStr
+        val summary = buildString {
+            appendLine("Wallet: ${accountViewItem.name}")
+            val secondaryPart = if (totalSecondary.isNotBlank()) " ($totalSecondary)" else ""
+            appendLine("Total balance: $totalPrimary$secondaryPart")
+            balanceViewItems.take(6).forEach { item ->
+                val amount = if (uiState.balanceHidden) "hidden" else item.primaryValue?.value.orEmpty()
+                val fiat = if (uiState.balanceHidden) "" else item.secondaryValue?.value.orEmpty()
+                val fiatPart = if (fiat.isNotBlank()) " ($fiat)" else ""
+                appendLine("- ${item.wallet.coin.code}: $amount$fiatPart")
+            }
+            append("Main buttons: Receive (yellow), Send (black), AI Chat, Scan, and top-right History & Wallets.")
+        }
+        val badge = if (totalPrimary.isNotBlank() && totalPrimary != "hidden") {
+            "Wallet · $totalPrimary"
+        } else {
+            "Wallet"
+        }
+        return ZerekScreenContext(
+            screenKey = "balance_${accountViewItem.id}",
+            screenTitle = "Zerek Wallet Home",
+            badgeText = badge,
+            contextSummary = summary,
+        )
     }
 }
 
@@ -537,23 +591,82 @@ private fun copyAddressAndShowSuccess(
     )
 }
 
+enum class BalanceActionStyle {
+    Gold,
+    Dark,
+    AiBrand,
+    Neutral,
+}
+
+private val ActionObsidianBg = Color(0xFF14181F)
+private val ActionObsidianBorder = Color(0xFF2B313D)
+private val ActionIvoryContent = Color(0xFFF6F4EE)
+private val ActionDarkOnGold = Color(0xFF101216)
+
+private data class ActionTilePalette(
+    val bgColor: Color,
+    val borderColor: Color?,
+    val borderWidth: androidx.compose.ui.unit.Dp,
+    val contentColor: Color,
+)
+
 @Composable
-fun BalanceActionButton(
-    variant: ButtonVariant = ButtonVariant.Primary,
-    @DrawableRes icon: Int,
+private fun actionTilePalette(style: BalanceActionStyle): ActionTilePalette {
+    val colors = ComposeAppTheme.colors
+    return when (style) {
+        BalanceActionStyle.Gold -> ActionTilePalette(colors.jacob, null, 0.dp, ActionDarkOnGold)
+        BalanceActionStyle.Dark -> ActionTilePalette(ActionObsidianBg, ActionObsidianBorder, 1.dp, ActionIvoryContent)
+        BalanceActionStyle.AiBrand -> ActionTilePalette(colors.lawrence, colors.jacob.copy(alpha = 0.72f), 1.25.dp, colors.leah)
+        BalanceActionStyle.Neutral -> ActionTilePalette(colors.lawrence, colors.abraham, 1.dp, colors.leah)
+    }
+}
+
+@Composable
+fun RowScope.BalanceActionButton(
     title: String,
-    enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    style: BalanceActionStyle = BalanceActionStyle.Neutral,
+    @DrawableRes icon: Int? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
 ) {
-    HSIconButton(
-        modifier = modifier,
-        variant = variant,
-        icon = painterResource(icon),
-        contentDescription = title,
-        enabled = enabled,
-        onClick = onClick
-    )
+    val palette = actionTilePalette(style)
+    val shape = RoundedCornerShape(16.dp)
+    val borderMod = palette.borderColor?.let { Modifier.border(palette.borderWidth, it, shape) } ?: Modifier
+
+    Column(
+        modifier = modifier
+            .weight(1f)
+            .height(68.dp)
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(shape)
+            .background(palette.bgColor)
+            .then(borderMod)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        if (style == BalanceActionStyle.AiBrand) {
+            ZerekMark(modifier = Modifier.size(22.dp), cornerRadius = 6.dp)
+        } else if (icon != null) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = palette.contentColor,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Text(
+            text = title,
+            style = ComposeAppTheme.typography.captionSB,
+            color = palette.contentColor,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 @Composable

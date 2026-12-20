@@ -21,9 +21,9 @@ fun BalanceButtonsGroup(content: @Composable RowScope.() -> Unit) {
             .fillMaxWidth()
             .background(ComposeAppTheme.colors.tyler)
             .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp),
+            .padding(top = 4.dp, bottom = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content
     )
 }

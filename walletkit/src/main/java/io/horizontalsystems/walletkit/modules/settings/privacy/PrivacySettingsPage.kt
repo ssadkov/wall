@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -23,6 +24,8 @@ import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.main.MainModule
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
@@ -89,46 +92,48 @@ fun PrivacyScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             VSpacer(12.dp)
-            TextImportantWarning(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                text = stringResource(R.string.Privacy_Information),
-            )
-
+            TextImportantWarning(modifier = Modifier.padding(horizontal = 16.dp), text = stringResource(R.string.Privacy_Information))
             VSpacer(height = 24.dp)
             SectionUniversalLawrence {
                 ShareUiDataBlock(
                     checked = uiState.uiStatsEnabled,
                     onCheckedChange = {
                         viewModel.toggleUiStats(it)
-
                         stat(page = StatPage.Privacy, event = StatEvent.EnableUiStats(it))
                     })
             }
-            InfoText(
-                text = stringResource(R.string.ShareUiDataDescription),
-            )
-
+            InfoText(text = stringResource(R.string.ShareUiDataDescription))
+            VSpacer(12.dp)
+            SectionUniversalLawrence { TorBlock(torViewModel) }
+            InfoText(text = stringResource(R.string.SettingsSecurity_TorConnectionDescription))
             VSpacer(12.dp)
             SectionUniversalLawrence {
-                TorBlock(torViewModel)
+                NymVpnBlock(onClick = { LinkHelper.openLinkInAppBrowser(context, viewModel.nymVpnLink) })
             }
-            InfoText(
-                text = stringResource(R.string.SettingsSecurity_TorConnectionDescription),
-            )
-
-            VSpacer(12.dp)
-            SectionUniversalLawrence {
-                NymVpnBlock(
-                    onClick = {
-                        LinkHelper.openLinkInAppBrowser(context, viewModel.nymVpnLink)
-                    }
-                )
-            }
-            InfoText(
-                text = stringResource(R.string.NymVpn_Description),
-            )
+            InfoText(text = stringResource(R.string.NymVpn_Description))
+            VSpacer(84.dp)
         }
+        PrivacyAiOverlay(uiState.uiStatsEnabled, navigation)
     }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.PrivacyAiOverlay(
+    uiStatsEnabled: Boolean,
+    navigation: HSNavigation,
+) {
+    ZerekContextAiOverlay(
+        screenContext = remember(uiStatsEnabled) {
+            ZerekScreenContext(
+                screenKey = "settings_privacy",
+                screenTitle = "Privacy Settings",
+                badgeText = "Privacy",
+                contextSummary = "Anonymous UI stats enabled: $uiStatsEnabled. " +
+                    "Screen includes Tor network routing, anonymous usage stats toggle, and NymVPN option.",
+            )
+        },
+        navigation = navigation,
+    )
 }
 
 @Composable

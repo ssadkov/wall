@@ -55,6 +55,8 @@ import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.entities.Address
+import io.horizontalsystems.walletkit.modules.ai.ZerekContextAiOverlay
+import io.horizontalsystems.walletkit.modules.ai.ZerekScreenContext
 import io.horizontalsystems.walletkit.modules.enteraddress.AddressOwner
 import io.horizontalsystems.walletkit.modules.memo.HSMemoInput
 import io.horizontalsystems.walletkit.modules.multiswap.SwapError
@@ -162,6 +164,23 @@ fun SendV2Screen(
                 }
             }
         }
+
+        ZerekContextAiOverlay(
+            screenContext = ZerekScreenContext(
+                screenKey = "send_${wallet.coin.code}_${uiState.tab.name}",
+                screenTitle = "Send ${wallet.coin.name} (${wallet.coin.code})",
+                badgeText = "${wallet.coin.code} · ${uiState.tab.name}",
+                contextSummary = buildString {
+                    appendLine("Screen: Sending ${wallet.coin.name} (${wallet.coin.code}) on ${wallet.token.blockchain.name}.")
+                    appendLine("Mode tab: ${uiState.tab.name}.")
+                    formViewModel.uiState.address?.hex?.let { appendLine("Recipient address: $it") }
+                    formViewModel.uiState.amount?.let { appendLine("Amount entered: $it ${wallet.coin.code}") }
+                    append("User sets the amount and reviews network fee before confirming the transfer.")
+                },
+            ),
+            navigation = navigation,
+            fabBottomPadding = 88.dp,
+        )
     }
 }
 

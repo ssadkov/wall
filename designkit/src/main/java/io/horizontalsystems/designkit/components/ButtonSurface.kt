@@ -57,7 +57,7 @@ internal fun buttonAppearance(
 
     return when (style) {
         ButtonStyle.Solid -> when (variant) {
-            ButtonVariant.Primary -> ButtonAppearance(colors.orange, colors.white, null)
+            ButtonVariant.Primary -> ButtonAppearance(colors.primaryButtonBackground, colors.primaryButtonText, null)
             ButtonVariant.Secondary -> when (size) {
                 ButtonSize.Medium -> ButtonAppearance(colors.leah, colors.lawrence, null)
                 ButtonSize.Small -> ButtonAppearance(colors.blade, colors.leah, null)
